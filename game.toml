@@ -46,9 +46,501 @@ bank = 5
 addr = 0x845D
 bank = 6
 
+# Round 10 (title screen renders): the 12 residual per-frame misses, all
+# legitimate DynJump handlers discovered through CORRECT windows after the
+# CPU-true-push fix (A = target hi byte, Y = 2*idx+2 — real table reads).
+# Bank-12 entries are title-screen state handlers (8KB banks 24/25);
+# $D984 = Randomize (fixed bank 30, cpu $9984 from IntNMI tail $F780).
+# Seeded native to stop per-frame interp carriage (was ~6 misses/frame,
+# visible as lag + log spam).
+[[extra_func]]
+addr = 0xD984
+bank = 15
+
+[[extra_func]]
+addr = 0x8826
+bank = 12
+
+[[extra_func]]
+addr = 0x89CF
+bank = 12
+
+[[extra_func]]
+addr = 0x8AB2
+bank = 12
+
+[[extra_func]]
+addr = 0x8B9A
+bank = 12
+
+[[extra_func]]
+addr = 0x8B9B
+bank = 12
+
+[[extra_func]]
+addr = 0x8BAD
+bank = 12
+
+[[extra_func]]
+addr = 0x8BC0
+bank = 12
+
+[[extra_func]]
+addr = 0x8BCA
+bank = 12
+
+[[extra_func]]
+addr = 0x8BE4
+bank = 12
+
+[[extra_func]]
+addr = 0x8BF7
+bank = 12
+
+[[extra_func]]
+addr = 0x940A
+bank = 12
+
 # NOTE (2026-07-04): an earlier [[extra_func]] 0xA41D bank=12 here was WRONG —
 # it was advice from a miss log that predated mode-aware MMC3 dispatch. SMB3
 # runs MMC3 PRG mode 1 ($8000 fixed, R6 swaps $C000); the real frame-0 target
 # was $841D via DynJump ($FE99), which resolves natively once dispatch rebases
 # through g_mmc3_win_bank8k. Do not re-add wrong-window seeds; trust only miss
 # lines produced by the mode-aware runner (they carry a `cpu=$xxxx` field).
+
+# Round 12 (2026-07-04, session 2): world-map-load path misses discovered by
+# driving START twice into Map_Reload_with_Completions ($A40E, bank6/prg012).
+# bank-15 = the graphics-upload routines the world-map reload calls; bank-12 =
+# title-menu + map state handlers. Seeded native to remove the interp from the
+# START->worldmap path (testing whether the func_RESET-returns "unexpected exit"
+# is an interp-boundary resume hole vs the native tail trampoline).
+[[extra_func]]
+addr = 0xD51B
+bank = 15
+[[extra_func]]
+addr = 0xDABA
+bank = 15
+[[extra_func]]
+addr = 0xDC78
+bank = 15
+[[extra_func]]
+addr = 0x8AF4
+bank = 12
+[[extra_func]]
+addr = 0x8C1A
+bank = 12
+[[extra_func]]
+addr = 0x8C35
+bank = 12
+[[extra_func]]
+addr = 0x8CBB
+bank = 12
+[[extra_func]]
+addr = 0x945A
+bank = 12
+[[extra_func]]
+addr = 0x9409
+bank = 12
+[[extra_func]]
+addr = 0x9431
+bank = 12
+[[extra_func]]
+addr = 0x9444
+bank = 12
+[[extra_func]]
+addr = 0x941B
+bank = 12
+[[extra_func]]
+addr = 0x94C0
+bank = 12
+[[extra_func]]
+addr = 0x950C
+bank = 12
+[[extra_func]]
+addr = 0x9556
+bank = 12
+[[extra_func]]
+addr = 0x9568
+bank = 12
+[[extra_func]]
+addr = 0x958C
+bank = 12
+
+# Round 13 (2026-07-04, session 2): world-map interaction misses discovered after
+# the map renders (bank 5 = overworld map movement / level-entry / animation
+# handlers). Seeded native so the map runs at full speed and input registers.
+[[extra_func]]
+addr = 0x82C4
+bank = 5
+[[extra_func]]
+addr = 0x834D
+bank = 5
+[[extra_func]]
+addr = 0x83C3
+bank = 5
+[[extra_func]]
+addr = 0x84E0
+bank = 5
+[[extra_func]]
+addr = 0x84FA
+bank = 5
+[[extra_func]]
+addr = 0x8506
+bank = 5
+[[extra_func]]
+addr = 0x852B
+bank = 5
+[[extra_func]]
+addr = 0x854A
+bank = 5
+[[extra_func]]
+addr = 0x8A8C
+bank = 5
+[[extra_func]]
+addr = 0x8AA2
+bank = 5
+[[extra_func]]
+addr = 0x8B84
+bank = 5
+[[extra_func]]
+addr = 0xB792
+bank = 5
+
+# Round 14 (2026-07-04, session 2): map-interaction misses triggered by RIGHT/A on
+# the world map (bank 5 = overworld movement/animation/level-entry handlers). The
+# RIGHT press invoked $8EE4/$9369 (map-move handler) as interp misses, so movement
+# didn't register. Seeded native to make map movement + level entry work.
+[[extra_func]]
+addr = 0x86C4
+bank = 5
+[[extra_func]]
+addr = 0x87A0
+bank = 5
+[[extra_func]]
+addr = 0x8DCA
+bank = 5
+[[extra_func]]
+addr = 0x8EE4
+bank = 5
+[[extra_func]]
+addr = 0x8F29
+bank = 5
+[[extra_func]]
+addr = 0x8FFA
+bank = 5
+[[extra_func]]
+addr = 0x91FE
+bank = 5
+[[extra_func]]
+addr = 0x9280
+bank = 5
+[[extra_func]]
+addr = 0x9369
+bank = 5
+[[extra_func]]
+addr = 0xB820
+bank = 5
+
+# Round 15 (2026-07-05, session 2): LEVEL-LOAD path misses — pressing A on the map
+# enters the level (load runs in bank 7: $9FB3 is called in a tight table loop
+# hundreds of times, call_site $D34F). Same interp resume-hole pattern as the
+# world-map load; seed native to enter 1-1. (bank-13/15 = graphics/decompression
+# helpers the level load calls; bank-5/6 = shared.)
+[[extra_func]]
+addr = 0x9FB3
+bank = 7
+[[extra_func]]
+addr = 0x9226
+bank = 7
+[[extra_func]]
+addr = 0x9306
+bank = 7
+[[extra_func]]
+addr = 0xA498
+bank = 7
+[[extra_func]]
+addr = 0x8D76
+bank = 13
+[[extra_func]]
+addr = 0x8DA6
+bank = 13
+[[extra_func]]
+addr = 0x8DBB
+bank = 13
+[[extra_func]]
+addr = 0x8DD6
+bank = 13
+[[extra_func]]
+addr = 0xD7B7
+bank = 15
+[[extra_func]]
+addr = 0xD8EE
+bank = 15
+[[extra_func]]
+addr = 0xD935
+bank = 15
+[[extra_func]]
+addr = 0xDA1D
+bank = 15
+[[extra_func]]
+addr = 0xDA49
+bank = 15
+[[extra_func]]
+addr = 0x8E71
+bank = 5
+[[extra_func]]
+addr = 0x90FF
+bank = 6
+# Round 16 (2026-07-05, session 2): deep level-load misses (banks 0/4/7/14/15) —
+# level render pipeline invoked after A enters 1-1. Batch-seeded to render the level.
+[[extra_func]]
+addr = 0x8843
+bank = 0
+[[extra_func]]
+addr = 0x9E3E
+bank = 0
+[[extra_func]]
+addr = 0x9EB0
+bank = 0
+[[extra_func]]
+addr = 0xA843
+bank = 14
+[[extra_func]]
+addr = 0xAE9F
+bank = 14
+[[extra_func]]
+addr = 0xB1BA
+bank = 14
+[[extra_func]]
+addr = 0xB33E
+bank = 14
+[[extra_func]]
+addr = 0xB3EC
+bank = 14
+[[extra_func]]
+addr = 0xCCB8
+bank = 15
+[[extra_func]]
+addr = 0xDB73
+bank = 15
+[[extra_func]]
+addr = 0x8141
+bank = 4
+[[extra_func]]
+addr = 0x8224
+bank = 4
+[[extra_func]]
+addr = 0x823D
+bank = 4
+[[extra_func]]
+addr = 0x82B9
+bank = 4
+[[extra_func]]
+addr = 0x82DC
+bank = 4
+[[extra_func]]
+addr = 0x832D
+bank = 4
+[[extra_func]]
+addr = 0x834B
+bank = 4
+[[extra_func]]
+addr = 0x83CA
+bank = 4
+[[extra_func]]
+addr = 0x8983
+bank = 4
+[[extra_func]]
+addr = 0x864C
+bank = 7
+[[extra_func]]
+addr = 0x8688
+bank = 7
+[[extra_func]]
+addr = 0x8862
+bank = 7
+[[extra_func]]
+addr = 0x8A7C
+bank = 7
+[[extra_func]]
+addr = 0x8ADD
+bank = 7
+[[extra_func]]
+addr = 0x8B1F
+bank = 7
+[[extra_func]]
+addr = 0x8BA7
+bank = 7
+[[extra_func]]
+addr = 0x8BAE
+bank = 7
+[[extra_func]]
+addr = 0x8BB5
+bank = 7
+[[extra_func]]
+addr = 0x8BB9
+bank = 7
+[[extra_func]]
+addr = 0x8C00
+bank = 7
+[[extra_func]]
+addr = 0x8FD6
+bank = 7
+[[extra_func]]
+addr = 0x9095
+bank = 7
+[[extra_func]]
+addr = 0x90A8
+bank = 7
+[[extra_func]]
+addr = 0x90C1
+bank = 7
+[[extra_func]]
+addr = 0x914F
+bank = 7
+[[extra_func]]
+addr = 0x9151
+bank = 7
+[[extra_func]]
+addr = 0x9173
+bank = 7
+[[extra_func]]
+addr = 0x91A8
+bank = 7
+[[extra_func]]
+addr = 0x9297
+bank = 7
+[[extra_func]]
+addr = 0x92CC
+bank = 7
+[[extra_func]]
+addr = 0x939F
+bank = 7
+[[extra_func]]
+addr = 0x93C0
+bank = 7
+[[extra_func]]
+addr = 0x93EE
+bank = 7
+[[extra_func]]
+addr = 0x9F69
+bank = 7
+[[extra_func]]
+addr = 0x9FCD
+bank = 7
+# Round 17 (2026-07-05, session 2): bank-2 misses (//) called by
+# native  inside the bank-13 level-load loop (func_8BF8<->func_8C0F); these
+# interp-carried misses gate the frame-2241 exit. + bank-0 helpers.
+[[extra_func]]
+addr = 0x8915
+bank = 0
+[[extra_func]]
+addr = 0x8927
+bank = 0
+[[extra_func]]
+addr = 0xB7F0
+bank = 2
+[[extra_func]]
+addr = 0xBB9B
+bank = 2
+[[extra_func]]
+addr = 0xBE2F
+bank = 2
+
+# Round 18 (2026-07-05): IN-LEVEL object/sprite processing misses — co-sim (abstate)
+# localized missing Mario/enemy sprites to OAM $0200+ not being filled; RAM-watch
+# showed the per-object render chain (X=07 slot index, call_site $C9C4/$C9C7/$DAFC)
+# is interp-carried. Seed native so objects render into shadow OAM.
+[[extra_func]]
+addr = 0x8A46
+bank = 0
+[[extra_func]]
+addr = 0x9AF2
+bank = 0
+[[extra_func]]
+addr = 0x9B19
+bank = 0
+[[extra_func]]
+addr = 0x9E94
+bank = 0
+[[extra_func]]
+addr = 0xBC00
+bank = 14
+# Round 19 (2026-07-05): remaining in-level object/enemy render chain (bank 0/2)
+# — co-sim (abstate) drove OAM 62->49/256 after r18; these are the rest of the
+# per-object processing functions still interp-carried. Seed to render all sprites.
+[[extra_func]]
+addr = 0x8515
+bank = 0
+[[extra_func]]
+addr = 0x8649
+bank = 0
+[[extra_func]]
+addr = 0x869D
+bank = 0
+[[extra_func]]
+addr = 0x87A9
+bank = 0
+[[extra_func]]
+addr = 0x8834
+bank = 0
+[[extra_func]]
+addr = 0x916D
+bank = 0
+[[extra_func]]
+addr = 0x93BC
+bank = 0
+[[extra_func]]
+addr = 0x93E0
+bank = 0
+[[extra_func]]
+addr = 0x9499
+bank = 0
+[[extra_func]]
+addr = 0x9507
+bank = 0
+[[extra_func]]
+addr = 0x9554
+bank = 0
+[[extra_func]]
+addr = 0x979E
+bank = 0
+[[extra_func]]
+addr = 0x97E2
+bank = 0
+[[extra_func]]
+addr = 0x9836
+bank = 0
+[[extra_func]]
+addr = 0x983D
+bank = 0
+[[extra_func]]
+addr = 0x992F
+bank = 0
+[[extra_func]]
+addr = 0x9955
+bank = 0
+[[extra_func]]
+addr = 0x997B
+bank = 0
+[[extra_func]]
+addr = 0x9CD9
+bank = 0
+[[extra_func]]
+addr = 0x9CE4
+bank = 0
+[[extra_func]]
+addr = 0x9CFB
+bank = 0
+[[extra_func]]
+addr = 0x9D2C
+bank = 0
+[[extra_func]]
+addr = 0x9D54
+bank = 0
+[[extra_func]]
+addr = 0x922A
+bank = 2
+[[extra_func]]
+addr = 0x9364
+bank = 2
