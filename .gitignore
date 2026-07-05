@@ -39,3 +39,6 @@ debug.ini
 
 # NOTE: generated/ is intentionally COMMITTED for reproducibility â€” it lets the
 # project build without the ROM (the recompiler output is the deliverable).
+
+# Reference disassembly clone (Southbird SMB3) — local RE aid, never committed
+disasm_ref/
