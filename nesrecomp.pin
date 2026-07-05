@@ -1,14 +1,11 @@
 # nesrecomp.pin — pins this game's expected nesrecomp version.
 #
-# Super Mario Bros. 3 is being stood up on the feat/smb23-standup branch
-# (worktree F:/Projects/nesrecomp/_wt-smb23, branched off master @ a98706f).
-# The junction ./nesrecomp -> F:/Projects/nesrecomp/_wt-smb23 points at it.
+# The SMB3 standup stream merged to engine master @ f693eb5 (2026-07-05).
+# The junction ./nesrecomp -> F:/Projects/nesrecomp/nesrecomp (main repo,
+# on master).
 #
 #   sha takes precedence over branch; the CMake pin check compares this against
 #   `git -C nesrecomp rev-parse HEAD`.
 
-branch = feat/smb23-standup
+branch = master
 sha    = f693eb5d80ec41645c4a5bb864dcdb1f84face4f
-
-
-
