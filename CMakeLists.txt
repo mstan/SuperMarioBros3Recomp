@@ -77,6 +77,10 @@ target_include_directories(SuperMarioBros3Recomp PRIVATE
 
 target_link_libraries(SuperMarioBros3Recomp PRIVATE ${SDL2_LIBRARIES})
 
+# Standup diagnostics: record the C caller chain in dispatch-miss ring records
+# (queried over TCP). Drop before release builds.
+target_compile_definitions(SuperMarioBros3Recomp PRIVATE RECOMP_STACK_TRACKING)
+
 if(WIN32)
     target_link_libraries(SuperMarioBros3Recomp PRIVATE ws2_32)
     add_custom_command(TARGET SuperMarioBros3Recomp POST_BUILD
