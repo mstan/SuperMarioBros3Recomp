@@ -8,6 +8,7 @@
 #   `git -C nesrecomp rev-parse HEAD`.
 
 branch = feat/smb23-standup
-sha    = ae9653b29761b999450575bfef510576c25a64de
+sha    = b318c68cbe27a3ea06945384b464a11718591ce3
+
 
 

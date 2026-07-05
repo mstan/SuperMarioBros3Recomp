@@ -11,41 +11,17 @@
 output_prefix = "super-mario-bros-3"
 push_all_jsr = true
 
-# Per-frame NMI-path dispatch target (mode-aware miss log: gen $D292 bank=15,
-# cpu=$9292 in the mode-1 fixed $8000 window, call_site=$F737). Undiscovered
-# by the finder (decode stops at $D28F); reached only via runtime pointer
-# dispatch. TODO(finder): DynJump ($FE99) inline-table discovery would get this.
-[[extra_func]]
-addr = 0xD292
-bank = 15
-
-# Round 2 (same loop): per-frame targets surfaced once $D292 ran.
-# gen $8CAA bank=13 (cpu=$ACAA, $A000 window) and gen $D149 bank=15
-# (cpu=$9149, mode-1 fixed $8000 window). RAM-vector dispatch (JMP [ptr]
-# with pointers stored at runtime) — statically undiscoverable.
-[[extra_func]]
-addr = 0x8CAA
-bank = 13
-
-[[extra_func]]
-addr = 0xD149
-bank = 15
-
-# Round 3: gen $A1A0 bank=12 — cpu=$C1A0 through the mode-1 $C000 window
-# (R6=25), frame 1, call_site=$AB8C. Same RAM-vector dispatch class.
-# (The other round-3 miss, cpu $6622 = zero-filled WRAM, is NOT seedable —
-# under investigation as either WRAM-copied code or lost-control-flow fallout.)
-[[extra_func]]
-addr = 0xA1A0
-bank = 12
-
-# Round 4: gen $BF40 bank=12 (cpu=$9F40 — $8000 window with R6=25, i.e. the
-# game flips to PRG mode 0 here; window model resolved it correctly).
-# Suspected upstream cause of the recurring $6622 zero-WRAM fallout jump
-# (real SMB3 never executes $6000-$794F Tile_Mem — disasm-verified).
-[[extra_func]]
-addr = 0xBF40
-bank = 12
+# PURGED (2026-07-04, round 8): the earlier seeds $D292/$8CAA/$D149/$A1A0/$BF40
+# were DynJump-GARBAGE targets, not real functions. Root cause: generated JSR
+# sites pushed GEN-LAYOUT pc constants; DynJump-style stack readers interpret
+# the pushed return as a CPU address and read their inline tables through the
+# WRONG window whenever code executes in a window that differs from its gen
+# labels (bank 26 gen $9xxx runs at $Bxxx; mode-1 bank 30 gen $Dxxx runs at
+# $9xxx). $D292 (cpu $9292) is MID-INSTRUCTION in bank 30 — executing the seed
+# decoded `JSR $ACAA` fallout that recursed the NMI. Fixed generically: JSR
+# pushes now mint (g_code_window_base | offset). Only seed targets whose
+# cpu=$xxxx address is a JSR/JMP OPERAND (real entry), never DynJump products
+# minted before the window-base fix.
 
 # Round 5: first run with window-selection dynamic JSR dispatch. These are the
 # real hardware targets (window-resolved banks) that had no generated
