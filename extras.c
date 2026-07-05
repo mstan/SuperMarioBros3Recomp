@@ -25,6 +25,12 @@ const char *game_get_name(void) { return "Super Mario Bros. 3"; }
 
 void game_on_init(void) {
     debug_server_init(4370);
+    /* SMB3 runs its progression INSIDE the NMI handler and waits for the
+     * NEXT (nested) NMI to DEC VBlank_Tick ($10); the handler is
+     * re-entrancy-aware by design (VBlank_TickEn protocol at $F55B). The
+     * legacy nested-NMI poke ($1A/$20) is SMB-specific and leaves SMB3's
+     * in-NMI wait loops spinning forever. */
+    g_nested_nmi_policy = NESTED_NMI_RUN_HANDLER;
 }
 
 void game_on_frame(uint64_t frame_count) { (void)frame_count; }
