@@ -95,9 +95,11 @@ if(MSVC)
     target_compile_options(SuperMarioBros3Recomp PRIVATE /wd4102)
 endif()
 
-# ---- Pre-boot GUI launcher (RmlUi) â€” intentionally OMITTED for first bring-up ----
-# Launch with the ROM path as argv[1]; launcher.c boots straight from the ROM arg.
-# Re-add once the game runs:
-#   include(${NESRECOMP_ROOT}/runner/launcher.cmake)
-#   nesrecomp_add_launcher(SuperMarioBros3Recomp)
-
+# ---- Pre-boot GUI launcher (recomp-ui / Dear ImGui) ----
+# recomp-ui/ is a directory junction -> the shared recomp-ui checkout.
+include(${CMAKE_SOURCE_DIR}/recomp-ui/recomp_ui.cmake)
+recomp_target_launcher_ui(SuperMarioBros3Recomp BOXART ${CMAKE_SOURCE_DIR}/boxart.tga)
+if(WIN32)
+    # OpenGL for the ImGui GL3 backend.
+    target_link_libraries(SuperMarioBros3Recomp PRIVATE opengl32)
+endif()

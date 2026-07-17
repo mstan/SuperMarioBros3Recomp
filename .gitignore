@@ -42,3 +42,7 @@ debug.ini
 
 # Reference disassembly clone (Southbird SMB3) — local RE aid, never committed
 disasm_ref/
+
+# recomp-ui launcher is a junction to the shared checkout (submodule later).
+recomp-ui
+build_ui/
