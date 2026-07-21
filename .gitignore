@@ -41,9 +41,8 @@ smoke*.err
 mapper_trace*.csv
 *_auto_entries.csv
 *_finder_audit.csv
+generated/
 
-# NOTE: generated/ is intentionally COMMITTED for reproducibility â€” it lets the
-# project build without the ROM (the recompiler output is the deliverable).
 
 # Reference disassembly clone (Southbird SMB3) — local RE aid, never committed
 disasm_ref/
