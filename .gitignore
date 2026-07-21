@@ -26,7 +26,6 @@ ghidra/
 
 # --- nesrecomp framework (cloned by setup.bat / pinned in nesrecomp.pin) ---
 # Here this is a symlink/junction to the shared worktree; never track it.
-nesrecomp
 nestopia-core
 
 # --- Logs and transient runtime artifacts ---
@@ -42,3 +41,5 @@ debug.ini
 
 # Reference disassembly clone (Southbird SMB3) — local RE aid, never committed
 disasm_ref/
+
+build_ui/
