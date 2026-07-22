@@ -11,6 +11,43 @@
 output_prefix = "super-mario-bros-3"
 push_all_jsr = true
 
+# Gameplay handlers reached through bank-12 runtime dispatch tables after
+# title/menu progression. These are native entry points, not fallback stubs.
+[[extra_func]]
+addr = 0x95D9
+bank = 12
+
+[[extra_func]]
+addr = 0x9600
+bank = 12
+
+[[extra_func]]
+addr = 0x8C13
+bank = 12
+
+# Strict title-to-level route: bank-5 runtime target reached from $871F.
+[[extra_func]]
+addr = 0xB7CC
+bank = 5
+
+# Generation-19 gameplay route: live MMC3-window dispatch targets harvested
+# after entering the world map and first level.
+[[extra_func]]
+addr = 0xB6CD
+bank = 14
+
+[[extra_func]]
+addr = 0x9549
+bank = 0
+
+[[extra_func]]
+addr = 0x89E5
+bank = 5
+
+[[extra_func]]
+addr = 0x8A2B
+bank = 5
+
 # PURGED (2026-07-04, round 8): the earlier seeds $D292/$8CAA/$D149/$A1A0/$BF40
 # were DynJump-GARBAGE targets, not real functions. Root cause: generated JSR
 # sites pushed GEN-LAYOUT pc constants; DynJump-style stack readers interpret

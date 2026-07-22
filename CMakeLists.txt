@@ -15,12 +15,18 @@ include(${NESRECOMP_ROOT}/runner/runner.cmake)
 list(APPEND CMAKE_PREFIX_PATH "${NESRECOMP_ROOT}/runner/external/SDL2/cmake")
 find_package(SDL2 REQUIRED)
 
+file(GLOB SMB3_GEN CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/generated/super-mario-bros-3_full*.c"
+)
+
 add_executable(SuperMarioBros3Recomp
     ${NESRECOMP_RUNNER_SOURCES}
     extras.c
-    generated/super-mario-bros-3_full.c
+    ${SMB3_GEN}
     generated/super-mario-bros-3_dispatch.c
 )
+
+target_compile_definitions(SuperMarioBros3Recomp PRIVATE NESRECOMP_SPLIT_PARTS_EXTERNAL)
 
 target_include_directories(SuperMarioBros3Recomp PRIVATE
     ${NESRECOMP_RUNNER_INCLUDE_DIRS}
@@ -44,7 +50,7 @@ if(WIN32)
 endif()
 
 if(MSVC)
-    target_compile_options(SuperMarioBros3Recomp PRIVATE /W3 /WX-)
+    target_compile_options(SuperMarioBros3Recomp PRIVATE /W3 /WX- /bigobj)
     target_compile_options(SuperMarioBros3Recomp PRIVATE /wd4102)
 endif()
 
