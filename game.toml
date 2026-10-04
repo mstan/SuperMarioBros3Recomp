@@ -634,6 +634,11 @@ addr = 0xB4A8
 bytes = "BD 71 06 C9 70 90 2D C9"
 
 [[mod_function_hook]]
+id = "smb3.widescreen.paragoomba_draw"
+addr = 0xAF1E
+bytes = "20 2E B9 BC 8F 05 B9 00"
+
+[[mod_function_hook]]
 id = "smb3.widescreen.dma0"
 addr = 0xF4ED
 bytes = "8D 14 40 20 AD FF A5 10"

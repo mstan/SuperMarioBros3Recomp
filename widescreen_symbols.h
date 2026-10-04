@@ -35,6 +35,7 @@
 #define S_Level_PrepareNewObject 0xD499
 #define S_Objects_Frame 0x0669
 #define S_GroundTroop_Draw 0xB4A8
+#define S_ParaGoomba_Draw 0xAF1E
 #define S_OBJ_TOADANDKING 0x00D5
 #define S_OBJ_BONUSCONTROLLER 0x00D4
 #define S_OBJ_AUTOSCROLL 0x00D3

@@ -4,10 +4,10 @@
 #define WS_SCROLL_PERIOD 256
 #define WS_PACKAGE "super-mario-bros-3.enhancement.widescreen"
 #define WS_PLUGIN "smb3.widescreen"
-static const char *hook_ids[]={"smb3.widescreen.ground_draw","smb3.widescreen.spawn","smb3.widescreen.cull","smb3.widescreen.cull2","smb3.widescreen.cull4",
+static const char *hook_ids[]={"smb3.widescreen.ground_draw","smb3.widescreen.paragoomba_draw","smb3.widescreen.spawn","smb3.widescreen.cull","smb3.widescreen.cull2","smb3.widescreen.cull4",
     "smb3.widescreen.draw2","smb3.widescreen.draw3","smb3.widescreen.dma0","smb3.widescreen.dma1","smb3.widescreen.dma2",
     "smb3.widescreen.dma3","smb3.widescreen.dma4","smb3.widescreen.spawn_end0","smb3.widescreen.spawn_end1","smb3.widescreen.spawn_end2"};
-static const uint16_t hook_addrs[]={S_GroundTroop_Draw,0xB836,0xD3E0,0xD3DC,0xD3D8,0xD680,0xD6C7,S_DMA0,S_DMA1,S_DMA2,S_DMA3,S_DMA4,0xB872,0xB908,0xB956};
+static const uint16_t hook_addrs[]={S_GroundTroop_Draw,S_ParaGoomba_Draw,0xB836,0xD3E0,0xD3DC,0xD3D8,0xD680,0xD6C7,S_DMA0,S_DMA1,S_DMA2,S_DMA3,S_DMA4,0xB872,0xB908,0xB956};
 #include "widescreen_common.h"
 #define V(name) R(S_##name)
 static uint8_t layout[1024];
@@ -113,7 +113,7 @@ static void capture_piece(uint16_t routine) {
     }
     cyc_mod_isolate_end();if(!ok)failures++;
 }
-static void capture_ground(void) {
+static void capture_object_draw(uint16_t routine) {
     CycModRegs regs;cyc_mod_regs(&regs);int slot=regs.x;
     if(slot>=8 || !R(S_Objects_State+slot))return;
     int cam=actor_x(slot)-128;
@@ -121,7 +121,7 @@ static void capture_ground(void) {
     W(S_Horz_Scroll,cam);W(S_Horz_Scroll_Hi,cam>>8);
     W(S_Objects_SprHVis+slot,0);
     for(int i=0;i<64;i++)W(0x200+i*4,248);
-    int ok=cyc_mod_call(S_GroundTroop_Draw,&regs);
+    int ok=cyc_mod_call(routine,&regs);
     if(ok)for(int i=0;i<64;i++) {
         int a=0x200+i*4,y=R(a);if(y<239) {
             append_sprite(cam+R(a+3),y+1,R(a+1),R(a+2));
@@ -180,7 +180,7 @@ static int hook(uint16_t addr) {
     if(addr==0xB872 || addr==0xB908 || addr==0xB956){native_mask_returns+=restore_spawn_mask();return 0;}
     if(addr==S_DMA0 || addr==S_DMA1 || addr==S_DMA2 || addr==S_DMA3 || addr==S_DMA4){dma_packet();return 0;}
     if(!game_valid())return 0;
-    if(addr==S_GroundTroop_Draw){capture_ground();return 0;}
+    if(addr==S_GroundTroop_Draw || addr==S_ParaGoomba_Draw){capture_object_draw(addr);return 0;}
     if(addr==0xD680 || addr==0xD6C7){capture_piece(addr);return 0;}
     if(!extended || cyc_video_width()<=256)return 0;
     if(addr==0xB836) {

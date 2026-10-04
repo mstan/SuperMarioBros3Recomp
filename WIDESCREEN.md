@@ -44,6 +44,7 @@ python tests/widescreen/validate.py --rom 'path\to\Super Mario Bros. 3.nes'
 python tests/widescreen/validate_window.py --rom 'path\to\Super Mario Bros. 3.nes'
 python tests/widescreen/validate_rendering.py --rom 'path\to\Super Mario Bros. 3.nes'
 python tests/widescreen/validate_actors.py --rom 'path\to\Super Mario Bros. 3.nes'
+python tests/widescreen/validate_paragoomba.py --rom 'path\to\Super Mario Bros. 3.nes'
 ```
 
 Use `NESRECOMP_ROOT`, `NESRECOMP_RECOMP_UI` and `NESRECOMP_HOST_COMPILER` for
@@ -92,6 +93,16 @@ Validated on Windows, 2026-10-04:
   Before the fix, removing this already activated pair and advancing across
   those columns respawned each Goomba. Afterward neither respawns, and the
   temporary native flags are restored at the native return hooks.
+- Paragoombas use a complete native drawer that bypasses the ordinary Goomba
+  drawer. It is now captured separately, including both wings. Twenty checks
+  at Fit, 16:9, 21:9 and 32:9 cover first complete visibility outside native
+  bounds when a normal object slot is available, full body/wings at both
+  margins, outside-view removal and exact
+  picture save/load. The owner's W1-1 repro checkpoint previously had an alive
+  Paragoomba in the right margin with no sprite packets; it now draws there.
+  Fit/16:9/21:9 traversal retains the normal population; the 32:9 case removes
+  earlier enemies to free capacity. Without that fixture, the original
+  five-slot limit can delay this record into native bounds at 32:9.
 
 Opacity comparisons validate map alignment and pattern occupancy, not every
 palette color or gameplay interaction. Boundary fixtures move native enemies
@@ -104,8 +115,9 @@ columns, whose clipping and attribute guards would interrupt a wide view.
 Those columns and the margins decode the live SRAM level map with its tileset
 layout and reconstruct stage CHR banks separately from the status-bar IRQ.
 The HUD remains native at the bottom. Signed actor
-packets are captured from generic sprite emitters and the special Goomba/Koopa
-drawer, latched at DMA, and persisted in cycle saves.
+packets are captured from generic sprite emitters, the special Goomba/Koopa
+drawer and the complete Paragoomba drawer, latched at DMA, and persisted in
+cycle saves.
 Generic packets retain signed positions and unclipped Y while their attributes
 are updated from final OAM, preserving object-specific changes made after the
 generic emitter returns.
