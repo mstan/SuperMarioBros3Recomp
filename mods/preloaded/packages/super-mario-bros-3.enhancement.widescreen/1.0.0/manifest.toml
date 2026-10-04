@@ -1,0 +1,57 @@
+format_version = 1
+id = "super-mario-bros-3.enhancement.widescreen"
+version = "1.0.0"
+name = "Super Mario Bros. 3 Adaptive Widescreen (Experimental)"
+author = "NESRecomp"
+description = "Adaptive terrain rendering with optional wider enemy activation."
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "custom"
+
+[[target]]
+game_id = "super-mario-bros-3-usa"
+rom_crc32 = "a0b0b742"
+
+[[feature]]
+id = "widescreen"
+name = "Adaptive Widescreen (Experimental)"
+description = "Show more of horizontal stages. Wider activation can change enemy timing and difficulty."
+group = "Display"
+exclusive_group = "display-mode"
+default_enabled = false
+
+[[plugin]]
+feature = "widescreen"
+id = "smb3.widescreen"
+
+[[option]]
+feature = "widescreen"
+id = "aspect"
+label = "Aspect"
+type = "choice"
+default = "fit"
+[[option.choice]]
+value = "fit"
+label = "Fit window (adaptive)"
+[[option.choice]]
+value = "16-9"
+label = "16:9"
+[[option.choice]]
+value = "21-9"
+label = "21:9"
+[[option.choice]]
+value = "32-9"
+label = "32:9"
+
+[[option]]
+feature = "widescreen"
+id = "enemy_activation"
+label = "Enemy activation"
+type = "choice"
+default = "viewport"
+[[option.choice]]
+value = "viewport"
+label = "Load and keep enemies throughout the wide view"
+[[option.choice]]
+value = "classic"
+label = "Original spawning and culling"

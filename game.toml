@@ -582,3 +582,63 @@ bank = 2
 [[extra_func]]
 addr = 0x9364
 bank = 2
+
+[[mod_function_hook]]
+id = "smb3.widescreen.spawn"
+addr = 0xB836
+bytes = "A4 5B A5 FD 18 79 32 B8"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.cull"
+addr = 0xD3E0
+bytes = "BD EF 7F F0 08 BD 51 06"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.cull2"
+addr = 0xD3DC
+bytes = "A9 02 D0 0F BD EF 7F F0"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.cull4"
+addr = 0xD3D8
+bytes = "A9 04 D0 13 A9 02 D0 0F"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.draw2"
+addr = 0xD680
+bytes = "A5 04 4A B0 41 A5 00 24"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.draw3"
+addr = 0xD6C7
+bytes = "A5 04 4A B0 5A A5 07 0A"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.ground_draw"
+addr = 0xB4A8
+bytes = "BD 71 06 C9 70 90 2D C9"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.dma0"
+addr = 0xF4ED
+bytes = "8D 14 40 20 AD FF A5 10"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.dma1"
+addr = 0xF5A3
+bytes = "8D 14 40 20 AD FF A5 10"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.dma2"
+addr = 0xF61A
+bytes = "8D 14 40 20 AD FF A5 20"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.dma3"
+addr = 0xF68C
+bytes = "8D 14 40 20 AD FF A5 10"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.dma4"
+addr = 0xF703
+bytes = "8D 14 40 20 AD FF A5 10"

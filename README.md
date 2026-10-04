@@ -1,5 +1,8 @@
 # SuperMarioBros3Recomp
 
+The opt-in adaptive widescreen experiment and playtest instructions are in
+[WIDESCREEN.md](WIDESCREEN.md).
+
 ## Cycle backend migration branch
 
 The normal build now uses the cycle CPU backend. Code is generated from the

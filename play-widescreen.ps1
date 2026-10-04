@@ -1,0 +1,41 @@
+param(
+    [ValidateSet('fit','16:9','21:9','32:9','off')][string]$Aspect='fit',
+    [ValidateSet('viewport','classic')][string]$Enemies='viewport',
+    [string]$Rom=''
+)
+$ErrorActionPreference='Stop'
+$repoRoot=$PSScriptRoot
+$exePath=Join-Path $repoRoot 'build-wide\Release\SuperMarioBros3Recomp.exe'
+if(-not $Rom){
+    $candidates=@(
+        (Join-Path $repoRoot 'Super Mario Bros. 3 (USA).nes'),
+        (Join-Path (Split-Path (Split-Path $repoRoot -Parent) -Parent) 'SuperMarioBros3Recomp\Super Mario Bros. 3 (USA).nes')
+    )
+    $Rom=$candidates | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
+}
+if(-not (Test-Path -LiteralPath $exePath)){throw 'Build build-wide/Release first; see WIDESCREEN.md.'}
+if(-not $Rom -or -not (Test-Path -LiteralPath $Rom)){throw 'Supply -Rom with your original Super Mario Bros. 3 USA ROM.'}
+$evidencePath=Join-Path $repoRoot 'wide-evidence'
+[void][System.IO.Directory]::CreateDirectory($evidencePath)
+function Quote-Native([string]$value){
+    '"'+[regex]::Replace([regex]::Replace($value,'(\\*)"','$1$1\"'),'(\\+)$','$1$1')+'"'
+}
+$argsList=@($Rom,'--widescreen',$Aspect,'--widescreen-enemies',$Enemies,'--no-save','--config',(Join-Path $evidencePath 'owner-playtest.ini'))
+$info=New-Object System.Diagnostics.ProcessStartInfo
+$info.FileName=$exePath
+$info.Arguments=($argsList | ForEach-Object {Quote-Native $_}) -join ' '
+$info.WorkingDirectory=Split-Path $exePath -Parent
+$info.UseShellExecute=$false
+$info.CreateNoWindow=$true
+$info.WindowStyle=[System.Diagnostics.ProcessWindowStyle]::Hidden
+$info.RedirectStandardOutput=$true
+$info.RedirectStandardError=$true
+$info.EnvironmentVariables['NESRECOMP_NO_LAUNCHER']='1'
+$taskProcess=New-Object System.Diagnostics.Process
+$taskProcess.StartInfo=$info
+[void]$taskProcess.Start()
+$outTask=$taskProcess.StandardOutput.ReadToEndAsync()
+$errTask=$taskProcess.StandardError.ReadToEndAsync()
+$taskProcess.WaitForExit()
+[System.IO.File]::WriteAllText((Join-Path $evidencePath 'owner-playtest.log'),$outTask.Result+$errTask.Result)
+exit $taskProcess.ExitCode

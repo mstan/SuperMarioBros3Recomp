@@ -1,0 +1,107 @@
+# Experimental adaptive widescreen
+
+This branch adds an **opt-in** cycle-backend mod for Super Mario Bros. 3 USA
+PRG0 (cartridge payload CRC32 `a0b0b742`). The normal Mods catalog leaves it
+disabled. It uses the established NES host compositor, geometry and mod
+lifecycle APIs without engine changes.
+
+## Playtest
+
+The local `Play Widescreen.lnk` shortcut starts the prepared build with adaptive
+Fit and viewport enemy activation. Resize or maximize the window to change the
+visible width. The world map stays at native width inside the wider canvas.
+
+Alternatively, run this from the experiment checkout:
+
+```powershell
+.\play-widescreen.ps1
+.\play-widescreen.ps1 -Aspect '16:9' -Enemies classic
+```
+
+Supply `-Rom 'path\to\Super Mario Bros. 3.nes'` if the original ROM is elsewhere.
+The shortcut explicitly opts in for this session, uses a separate playtest
+config and disables automatic cartridge saves. Manually saved states work.
+
+To use the regular launcher, open
+`build-wide/Release/SuperMarioBros3Recomp.exe` and enable **Adaptive Widescreen
+(Experimental)** in Mods. Choose Fit, 16:9, 21:9 or 32:9 and **viewport** or
+**classic** enemy activation. Viewport loads ordinary enemies in the margins
+and extends horizontal culling. Classic preserves original activation and
+culling; enemies can therefore appear inside the wider terrain view at their
+original activation point.
+
+The CLI equivalents are `--widescreen fit|16:9|21:9|32:9|off` and
+`--widescreen-enemies viewport|classic`.
+
+## Build and verification
+
+Initialize the pinned engine/UI submodules as described in README.md, then:
+
+```powershell
+cmake -S . -B build-wide -DNESRECOMP_ROM='path\to\Super Mario Bros. 3.nes'
+cmake --build build-wide --config Release --parallel 4
+python tests/widescreen/validate.py --rom 'path\to\Super Mario Bros. 3.nes'
+python tests/widescreen/validate_window.py --rom 'path\to\Super Mario Bros. 3.nes'
+```
+
+Use `NESRECOMP_ROOT`, `NESRECOMP_RECOMP_UI` and `NESRECOMP_HOST_COMPILER` for
+existing checkouts/compiler. ROMs, generated code, saves and screenshots remain
+local. The tests hide native processes and SDL windows on Windows and write
+their evidence beneath `wide-evidence/`.
+
+Validated on Windows, 2026-10-04:
+
+- 1,800-frame route: disabled matches the accepted cycle build; compiled and
+  interpreted execution match; classic 32:9 matches stock hashes.
+- Mods default off; catalog activation selects the expected width; disabling
+  restores stock hashes.
+- Actual 1-1 entry: four native terrain opacity comparisons, each 35,840 samples
+  with zero mismatches. Wider authored activation occurs with no hook failures
+  or signed sprite packet overflow.
+- Traversal of roughly four screens of 1-1 with a test invincibility fixture:
+  nine wider activations, no hook failure/overflow. Five of six checkpoints
+  matched terrain opacity exactly; one had 60 mismatches out of 35,840 samples.
+  Tile/PPU update timing is a suspected cause. This small transient discrepancy
+  remains a known limitation and needs visual validation during block changes.
+- 22 hidden window checks cover aspect geometry, Fit resizing down to 256,
+  left/right/outside culling, CPU RAM/SRAM and composited-picture save parity,
+  and activation lifetime after killing, saving/loading, and shrinking/widening.
+- Synthetic ordinary-enemy plus autoscroll records sharing a column: the enemy
+  activates once and the autoscroll controller remains inactive. Special events
+  keep their original activation timing.
+
+Opacity comparisons validate map alignment and pattern occupancy, not every
+palette color or gameplay interaction. Boundary fixtures move native enemies
+to test culling; this is not full-game validation.
+
+## Implementation and remaining validation
+
+The native 256x240 image stays unchanged in the center. Margins decode the live
+SRAM level map with its tileset layout and reconstruct stage CHR banks separately
+from the status-bar IRQ. The HUD remains native at the bottom. Signed actor
+packets are captured from generic sprite emitters and the special Goomba/Koopa
+drawer, latched at DMA, and persisted in cycle saves.
+
+Projected native loader calls restore CPU, mapper and timing state, exporting
+only ordinary enemy initialization fields and spawn flags. Controller/event
+records are masked during these calls. A saved activation ledger prevents
+repeat spawning while a defeated enemy's authored record remains in view and
+allows re-entry after leaving the view, including adaptive resizing.
+
+The native five normal-object slots remain. Dense 32:9 views can exhaust this
+pool and delay later enemies. Viewport activation can change difficulty.
+Not every unique hazard, particle or boss projectile uses a captured drawing
+routine, so some can remain clipped at the original edge. World map, pure
+vertical rooms and bonus/Toad-house tilesets retain native presentation.
+
+Final owner validation should include Fit and 16:9 through multiple rooms,
+enemy kills at both margins, backtracking, shrink/widen, block changes, pipes,
+death/restart, and save/load during movement. Autoscrollers, vertical rooms,
+fortresses, bosses, platforms and unusual hazards still need coverage. Record
+the level, aspect and save state for any pop-in, invisible actor or map seam.
+
+Labels and layout interpretation follow Southbird's SMB3 disassembly, whose
+project is documented at [SMB3Mix](http://www.sonicepoch.com/sm3mix/). Hook byte
+signatures in `game.toml` were checked against the actual USA PRG0 image.
+
+Owner final validation is pending under central Beads issue `beads-2dw.3.1`.
