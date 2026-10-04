@@ -1,9 +1,18 @@
 # SuperMarioBros3Recomp
 
-The opt-in adaptive widescreen experiment and playtest instructions are in
-[WIDESCREEN.md](WIDESCREEN.md).
+The experimental adaptive widescreen release and playtest instructions are in
+[WIDESCREEN.md](WIDESCREEN.md). See [RELEASE_NOTES.md](RELEASE_NOTES.md) for
+validated behavior and remaining limitations.
 
-## Cycle backend migration branch
+## Windows experimental release
+
+Download and extract the Windows x64 prerelease, then open
+`SuperMarioBros3Recomp.exe` and select your original Super Mario Bros. 3 USA PRG0
+ROM. The ROM is not included. Enable **Adaptive Widescreen (Experimental)**
+in Mods to try it; the mod is disabled by default. Fit adapts to the window,
+and fixed 16:9, 21:9 and 32:9 options are available.
+
+## Cycle backend
 
 The normal build now uses the cycle CPU backend. Code is generated from the
 original ROM during configure and stays in the build directory. Run `setup.bat`
@@ -27,7 +36,7 @@ Cycle-native comparisons use `nesrecomp/tools/cyc/cyc_verify.py`; `--interp-only
 runs the cycle interpreter for diagnosis. Earlier `--verify` / `--emulated`
 Nestopia entry points remain in the legacy build.
 
-The owner accepted the short Windows playtest on 2026-10-04. These remain
-branch previews; no merge or release has been performed. Desktop Windows checks cover a short gameplay route and runtime
-menu/input/save-state behavior; other platforms and full-game completion have
-not been validated by this migration.
+The owner accepted the Windows playtest on 2026-10-04 for an experimental
+release. Desktop checks cover a short gameplay route, runtime menu/input/save
+behavior, and the widescreen regressions documented in WIDESCREEN.md. Other
+platforms and full-game completion have not been validated.

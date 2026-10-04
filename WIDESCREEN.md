@@ -5,6 +5,11 @@ PRG0 (cartridge payload CRC32 `a0b0b742`). The normal Mods catalog leaves it
 disabled. It uses the established NES host compositor, geometry and mod
 lifecycle APIs without engine changes.
 
+The owner accepted the current Windows playtest on 2026-10-04 for experimental
+release `v0.1.0-experimental.1`. The mod remains disabled by default. Acceptance
+covers the tested behavior below; the remaining validation and native object
+capacity limits still apply.
+
 ## Playtest
 
 The local `Play Widescreen.lnk` shortcut starts the prepared build with adaptive
@@ -149,4 +154,5 @@ Labels and layout interpretation follow Southbird's SMB3 disassembly, whose
 project is documented at [SMB3Mix](http://www.sonicepoch.com/sm3mix/). Hook byte
 signatures in `game.toml` were checked against the actual USA PRG0 image.
 
-Owner final validation is pending under central Beads issue `beads-2dw.3.1`.
+Experimental release acceptance is recorded under central Beads issue
+`beads-2dw.3.1`. Further full-game coverage remains outstanding as listed above.
