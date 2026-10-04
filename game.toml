@@ -589,6 +589,21 @@ addr = 0xB836
 bytes = "A4 5B A5 FD 18 79 32 B8"
 
 [[mod_function_hook]]
+id = "smb3.widescreen.spawn_end0"
+addr = 0xB872
+bytes = "60 B9 3F 7B C9 FF F0 F8"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.spawn_end1"
+addr = 0xB908
+bytes = "60 C9 41 D0 04 A2 06 D0"
+
+[[mod_function_hook]]
+id = "smb3.widescreen.spawn_end2"
+addr = 0xB956
+bytes = "60 B9 41 7B C9 60 D0 06"
+
+[[mod_function_hook]]
 id = "smb3.widescreen.cull"
 addr = 0xD3E0
 bytes = "BD EF 7F F0 08 BD 51 06"

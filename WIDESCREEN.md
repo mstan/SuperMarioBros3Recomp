@@ -43,13 +43,14 @@ cmake --build build-wide --config Release --parallel 4
 python tests/widescreen/validate.py --rom 'path\to\Super Mario Bros. 3.nes'
 python tests/widescreen/validate_window.py --rom 'path\to\Super Mario Bros. 3.nes'
 python tests/widescreen/validate_rendering.py --rom 'path\to\Super Mario Bros. 3.nes'
+python tests/widescreen/validate_actors.py --rom 'path\to\Super Mario Bros. 3.nes'
 ```
 
 Use `NESRECOMP_ROOT`, `NESRECOMP_RECOMP_UI` and `NESRECOMP_HOST_COMPILER` for
 existing checkouts/compiler. ROMs, generated code, saves and screenshots remain
 local. The tests hide native processes and SDL windows on Windows and write
 their evidence beneath `wide-evidence/`.
-The rendering regression requires Pillow (`python -m pip install Pillow`).
+The rendering and actor regressions require Pillow (`python -m pip install Pillow`).
 
 Validated on Windows, 2026-10-04:
 
@@ -78,6 +79,19 @@ Validated on Windows, 2026-10-04:
   CHR banks. Twelve checks at 16:9 and 32:9 compare full RGB background colors
   in the first/last 16 native columns across six scrolling checkpoints, excluding
   actual sprite rectangles. No border mismatch remains in those checks.
+- Piranha stem rendering now uses the final native OAM attributes at DMA,
+  after the object's draw routine mirrors and recolors the two halves.
+  Pending ordinary records are retried throughout the visible viewport,
+  including positions already passed by the native column-only spawn scan.
+  The native scan also honors the wide activation lifetime: it cannot spawn a
+  removed wide enemy again when its authored column reaches the 4:3 edge.
+- Twenty actor checks at Fit (574 logical pixels), 16:9, 21:9 and 32:9 cover
+  mirrored Piranha stems, both authored Goombas' first complete visible body
+  tile outside native bounds, pending-record recovery, picture-identical
+  save/load, and no repeat activation at the two native spawn columns.
+  Before the fix, removing this already activated pair and advancing across
+  those columns respawned each Goomba. Afterward neither respawns, and the
+  temporary native flags are restored at the native return hooks.
 
 Opacity comparisons validate map alignment and pattern occupancy, not every
 palette color or gameplay interaction. Boundary fixtures move native enemies
@@ -92,15 +106,23 @@ layout and reconstruct stage CHR banks separately from the status-bar IRQ.
 The HUD remains native at the bottom. Signed actor
 packets are captured from generic sprite emitters and the special Goomba/Koopa
 drawer, latched at DMA, and persisted in cycle saves.
+Generic packets retain signed positions and unclipped Y while their attributes
+are updated from final OAM, preserving object-specific changes made after the
+generic emitter returns.
 
 Projected native loader calls restore CPU, mapper and timing state, exporting
 only ordinary enemy initialization fields and spawn flags. Controller/event
 records are masked during these calls. A saved activation ledger prevents
 repeat spawning while a defeated enemy's authored record remains in view and
 allows re-entry after leaving the view, including adaptive resizing.
+Spent ordinary records are masked only for each native spawn scan, with their
+guest flags restored at all three ROM-verified return points. Controller/event
+records keep their original flags and timing.
 
 The native five normal-object slots remain. Dense 32:9 views can exhaust this
-pool and delay later enemies. Viewport activation can change difficulty.
+pool and delay later enemies. Once a slot frees, a pending visible record is
+retried even if it has already entered the native screen. Viewport activation
+can change difficulty.
 Not every unique hazard, particle or boss projectile uses a captured drawing
 routine, so some can remain clipped at the original edge. World map, pure
 vertical rooms and bonus/Toad-house tilesets retain native presentation.

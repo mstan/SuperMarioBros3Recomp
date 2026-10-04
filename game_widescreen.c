@@ -6,8 +6,8 @@
 #define WS_PLUGIN "smb3.widescreen"
 static const char *hook_ids[]={"smb3.widescreen.ground_draw","smb3.widescreen.spawn","smb3.widescreen.cull","smb3.widescreen.cull2","smb3.widescreen.cull4",
     "smb3.widescreen.draw2","smb3.widescreen.draw3","smb3.widescreen.dma0","smb3.widescreen.dma1","smb3.widescreen.dma2",
-    "smb3.widescreen.dma3","smb3.widescreen.dma4"};
-static const uint16_t hook_addrs[]={S_GroundTroop_Draw,0xB836,0xD3E0,0xD3DC,0xD3D8,0xD680,0xD6C7,S_DMA0,S_DMA1,S_DMA2,S_DMA3,S_DMA4};
+    "smb3.widescreen.dma3","smb3.widescreen.dma4","smb3.widescreen.spawn_end0","smb3.widescreen.spawn_end1","smb3.widescreen.spawn_end2"};
+static const uint16_t hook_addrs[]={S_GroundTroop_Draw,0xB836,0xD3E0,0xD3DC,0xD3D8,0xD680,0xD6C7,S_DMA0,S_DMA1,S_DMA2,S_DMA3,S_DMA4,0xB872,0xB908,0xB956};
 #include "widescreen_common.h"
 #define V(name) R(S_##name)
 static uint8_t layout[1024];
@@ -15,10 +15,28 @@ static uint8_t stage_chr[8192];
 static int chr_ready;
 static int cached_tileset=-1;
 static unsigned capture_attempt,capture_rejected,last_slot,last_vvis;
+static uint8_t native_spawn_mask[48];
+static unsigned native_respawns_blocked,native_mask_returns,native_mask_fallbacks;
+static int restore_spawn_mask(void) {
+    int restored=0;
+    for(int i=0;i<48;i++)if(native_spawn_mask[i]) {
+        W(S_Level_ObjectsSpawned+i,R(S_Level_ObjectsSpawned+i)&127);
+        native_spawn_mask[i]=0;restored=1;
+    }
+    return restored;
+}
 static void game_prepare_render(int width,int x0) {(void)width;(void)x0;}
 static int game_repair_pixel(int x,int y) {return y<WS_PLAYFIELD_HEIGHT && (x<16 || x>=240);}
 static int game_native_bg(int x,int y,int *tile,int *pal) {return game_bg(camera_x+x,game_world_y(y),tile,pal);}
-static void game_dma(void) {}
+static void game_dma(void) {
+    /* Object-specific drawing can mirror/recolor pieces after the generic
+     * emitter returns (notably Piranha stems). Latch the final OAM attributes,
+     * while retaining the unclipped Y and signed X from the isolated draw. */
+    for(int i=0;i<64;i++)if(ws.build_oam_kind[i]==1) {
+        for(int p=0;p<ws.build.count;p++)if(ws.build.tile[p].x==ws.build_oam_x[i] && ws.build.tile[p].tile==R(0x201+i*4))
+            ws.build.tile[p].attr=R(0x202+i*4);
+    }
+}
 static void game_draw_native(uint32_t *out,int width,int x0) {
     const uint8_t *oam=cyc_render_oam();
     /* Restore all native sprite types over the repaired columns, including
@@ -33,7 +51,7 @@ static int actor_x(int n) {return R(S_Objects_X+n)|(R(S_Objects_XHi+n)<<8);}
 static int game_valid(void) {return V(Level_Tileset)>0 && V(Level_Tileset)<15 && V(Level_Tileset)!=7 && V(Player_XStart) && !V(Level_ExitToMap) && !V(Level_7Vertical);}
 static int game_present_valid(void) {return game_valid();}
 static int game_world_y(int y) {return unwrap(cyc_render_line_scroll_y(y),V(Level_VertScroll)+y,480);}
-static void game_reset(void) {cached_tileset=-1;chr_ready=0;}
+static void game_reset(void) {cached_tileset=-1;chr_ready=0;memset(native_spawn_mask,0,sizeof native_spawn_mask);}
 static void cache_chr(void) {
     CycModRegs regs;cyc_mod_regs(&regs);if(!cyc_mod_isolate_begin())return;
     /* The status-bar IRQ replaces CHR mapping. Restore the game's saved stage
@@ -44,6 +62,7 @@ static void cache_chr(void) {
 }
 static uint8_t game_chr(uint16_t addr) {if(!chr_ready)cache_chr();return stage_chr[addr&8191];}
 static void game_frame_end(void) {
+    if(restore_spawn_mask())native_mask_fallbacks++;
     if(!game_valid()){chr_ready=0;ws.activation_scene=UINT32_MAX;return;}
     cache_chr();
     /* Keep the activation lifetime current even while Fit shrinks to 256. */
@@ -86,7 +105,11 @@ static void capture_piece(uint16_t routine) {
     int ok=cyc_mod_call(routine,&regs);
     if(ok)for(int i=0;i<tiles;i++) {
         int a=0x200+start+i*4,y=R(a);
-        if(y<239)append_sprite(world+i*8,y+1,R(a+1),R(a+2));
+        if(y<239) {
+            int n=(start+i*4)/4;
+            ws.build_oam_kind[n]=1;ws.build_oam_x[n]=world+i*8;
+            append_sprite(world+i*8,y+1,R(a+1),R(a+2));
+        }
     }
     cyc_mod_isolate_end();if(!ok)failures++;
 }
@@ -100,7 +123,9 @@ static void capture_ground(void) {
     for(int i=0;i<64;i++)W(0x200+i*4,248);
     int ok=cyc_mod_call(S_GroundTroop_Draw,&regs);
     if(ok)for(int i=0;i<64;i++) {
-        int a=0x200+i*4,y=R(a);if(y<239)append_sprite(cam+R(a+3),y+1,R(a+1),R(a+2));
+        int a=0x200+i*4,y=R(a);if(y<239) {
+            append_sprite(cam+R(a+3),y+1,R(a+1),R(a+2));
+        }
     }
     cyc_mod_isolate_end();if(!ok)failures++;
 }
@@ -121,7 +146,10 @@ static void load_visible(void) {
         if(x<left || x>=right){ws.activated[i]=0;continue;}
         if(R(S_Level_ObjectsSpawned+i)&128)ws.activated[i]=1;
         /* Controller and event records must activate at their native position. */
-        if(!ordinary(id) || ws.activated[i] || (x>=cam && x<cam+256))continue;
+        /* Retry every pending visible record, including those now inside the
+         * native area after a full object pool or a camera jump. The console's
+         * column-only scan cannot recover records it has already passed. */
+        if(!ordinary(id) || ws.activated[i])continue;
         int duplicate=0;for(int k=0;k<count;k++)duplicate|=cols[k]==x;
         if(!duplicate)cols[count++]=x;
     }
@@ -149,12 +177,27 @@ static void load_visible(void) {
 }
 static int hook(uint16_t addr) {
     if(!enabled)return 0;
+    if(addr==0xB872 || addr==0xB908 || addr==0xB956){native_mask_returns+=restore_spawn_mask();return 0;}
     if(addr==S_DMA0 || addr==S_DMA1 || addr==S_DMA2 || addr==S_DMA3 || addr==S_DMA4){dma_packet();return 0;}
     if(!game_valid())return 0;
     if(addr==S_GroundTroop_Draw){capture_ground();return 0;}
     if(addr==0xD680 || addr==0xD6C7){capture_piece(addr);return 0;}
     if(!extended || cyc_video_width()<=256)return 0;
-    if(addr==0xB836){load_visible();return 0;}
+    if(addr==0xB836) {
+        load_visible();
+        /* The native scan must honor the same lifetime as the projected scan.
+         * A defeated wide enemy otherwise respawns at the original 4:3 edge.
+         * Mask only ordinary spent records during this call, restoring the
+         * guest flags at every native return; controllers remain untouched. */
+        for(int i=0;i<48;i++) {
+            int id=R(S_Level_Objects+1+i*3);if(id==255)break;
+            if(ordinary(id) && ws.activated[i] && !(R(S_Level_ObjectsSpawned+i)&128)) {
+                native_spawn_mask[i]=1;W(S_Level_ObjectsSpawned+i,R(S_Level_ObjectsSpawned+i)|128);
+                native_respawns_blocked++;
+            }
+        }
+        return 0;
+    }
     if(addr==0xD3E0 || addr==0xD3DC || addr==0xD3D8) {
         CycModRegs regs;cyc_mod_regs(&regs);int slot=regs.x;
         if(slot<8) {
@@ -167,6 +210,6 @@ static int hook(uint16_t addr) {
 }
 static void game_debug(char *out,size_t cap) {
     int actors=0,wings=0;for(int i=0;i<8;i++)if(R(S_Objects_State+i)){actors++;int x=actor_x(i)-game_camera();wings+=x<0||x>=256;}
-    snprintf(out,cap,"\"tileset\":%d,\"pages\":%d,\"vertical\":%d,\"scroll_y\":%d,\"player_start\":%d,\"actors\":%d,\"wing_actors\":%d,\"capture_attempt\":%u,\"capture_rejected\":%u,\"last_slot\":%u,\"last_vvis\":%u",
-             V(Level_Tileset),V(Level_Width),V(Level_7Vertical),V(Level_VertScroll),V(Player_XStart),actors,wings,capture_attempt,capture_rejected,last_slot,last_vvis);
+    snprintf(out,cap,"\"tileset\":%d,\"pages\":%d,\"vertical\":%d,\"scroll_y\":%d,\"player_start\":%d,\"actors\":%d,\"wing_actors\":%d,\"capture_attempt\":%u,\"capture_rejected\":%u,\"last_slot\":%u,\"last_vvis\":%u,\"native_respawns_blocked\":%u,\"native_mask_returns\":%u,\"native_mask_fallbacks\":%u",
+             V(Level_Tileset),V(Level_Width),V(Level_7Vertical),V(Level_VertScroll),V(Player_XStart),actors,wings,capture_attempt,capture_rejected,last_slot,last_vvis,native_respawns_blocked,native_mask_returns,native_mask_fallbacks);
 }
