@@ -8,6 +8,7 @@
 # MMC3 titles (Mega Man 3, Kirby's Adventure).
 
 [game]
+name = "Super Mario Bros. 3"
 output_prefix = "super-mario-bros-3"
 push_all_jsr = true
 

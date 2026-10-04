@@ -44,7 +44,11 @@ mapper_trace*.csv
 generated/
 
 
-# Reference disassembly clone (Southbird SMB3) — local RE aid, never committed
+# Reference disassembly clone (Southbird SMB3) â€” local RE aid, never committed
 disasm_ref/
 
 build_ui/
+
+cycle-evidence/
+build-cycle/
+build-legacy/
