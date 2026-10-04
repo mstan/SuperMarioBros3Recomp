@@ -1,7 +1,8 @@
 param(
     [ValidateSet('fit','16:9','21:9','32:9','off')][string]$Aspect='fit',
     [ValidateSet('viewport','classic')][string]$Enemies='viewport',
-    [string]$Rom=''
+    [string]$Rom='',
+    [ValidateRange(0,65535)][int]$TcpPort=0
 )
 $ErrorActionPreference='Stop'
 $repoRoot=$PSScriptRoot
@@ -21,6 +22,7 @@ function Quote-Native([string]$value){
     '"'+[regex]::Replace([regex]::Replace($value,'(\\*)"','$1$1\"'),'(\\+)$','$1$1')+'"'
 }
 $argsList=@($Rom,'--widescreen',$Aspect,'--widescreen-enemies',$Enemies,'--no-save','--config',(Join-Path $evidencePath 'owner-playtest.ini'))
+if($TcpPort){$argsList+=@('--tcp',"$TcpPort")}
 $info=New-Object System.Diagnostics.ProcessStartInfo
 $info.FileName=$exePath
 $info.Arguments=($argsList | ForEach-Object {Quote-Native $_}) -join ' '

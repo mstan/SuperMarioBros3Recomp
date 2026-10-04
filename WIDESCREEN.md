@@ -42,12 +42,14 @@ cmake -S . -B build-wide -DNESRECOMP_ROM='path\to\Super Mario Bros. 3.nes'
 cmake --build build-wide --config Release --parallel 4
 python tests/widescreen/validate.py --rom 'path\to\Super Mario Bros. 3.nes'
 python tests/widescreen/validate_window.py --rom 'path\to\Super Mario Bros. 3.nes'
+python tests/widescreen/validate_rendering.py --rom 'path\to\Super Mario Bros. 3.nes'
 ```
 
 Use `NESRECOMP_ROOT`, `NESRECOMP_RECOMP_UI` and `NESRECOMP_HOST_COMPILER` for
 existing checkouts/compiler. ROMs, generated code, saves and screenshots remain
 local. The tests hide native processes and SDL windows on Windows and write
 their evidence beneath `wide-evidence/`.
+The rendering regression requires Pillow (`python -m pip install Pillow`).
 
 Validated on Windows, 2026-10-04:
 
@@ -69,6 +71,13 @@ Validated on Windows, 2026-10-04:
 - Synthetic ordinary-enemy plus autoscroll records sharing a column: the enemy
   activates once and the autoscroll controller remains inactive. Special events
   keep their original activation timing.
+- Owner-reported vertical gaps and color seams at the original screen edges
+  reproduced on the scrolling first-pipe scene. The console's masked left
+  columns and scrolling attribute guard columns are now repainted from the
+  live level map; native sprites are restored over those pixels using stage
+  CHR banks. Twelve checks at 16:9 and 32:9 compare full RGB background colors
+  in the first/last 16 native columns across six scrolling checkpoints, excluding
+  actual sprite rectangles. No border mismatch remains in those checks.
 
 Opacity comparisons validate map alignment and pattern occupancy, not every
 palette color or gameplay interaction. Boundary fixtures move native enemies
@@ -76,9 +85,11 @@ to test culling; this is not full-game validation.
 
 ## Implementation and remaining validation
 
-The native 256x240 image stays unchanged in the center. Margins decode the live
-SRAM level map with its tileset layout and reconstruct stage CHR banks separately
-from the status-bar IRQ. The HUD remains native at the bottom. Signed actor
+The central native image is retained except for its first/last 16 gameplay
+columns, whose clipping and attribute guards would interrupt a wide view.
+Those columns and the margins decode the live SRAM level map with its tileset
+layout and reconstruct stage CHR banks separately from the status-bar IRQ.
+The HUD remains native at the bottom. Signed actor
 packets are captured from generic sprite emitters and the special Goomba/Koopa
 drawer, latched at DMA, and persisted in cycle saves.
 

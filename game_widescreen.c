@@ -15,6 +15,19 @@ static uint8_t stage_chr[8192];
 static int chr_ready;
 static int cached_tileset=-1;
 static unsigned capture_attempt,capture_rejected,last_slot,last_vvis;
+static void game_prepare_render(int width,int x0) {(void)width;(void)x0;}
+static int game_repair_pixel(int x,int y) {return y<WS_PLAYFIELD_HEIGHT && (x<16 || x>=240);}
+static int game_native_bg(int x,int y,int *tile,int *pal) {return game_bg(camera_x+x,game_world_y(y),tile,pal);}
+static void game_dma(void) {}
+static void game_draw_native(uint32_t *out,int width,int x0) {
+    const uint8_t *oam=cyc_render_oam();
+    /* Restore all native sprite types over the repaired columns, including
+     * specialized hazards which do not use the captured generic emitters. */
+    for(int i=63;i>=0;i--) {
+        const uint8_t *o=oam+i*4;if(o[0]>=WS_PLAYFIELD_HEIGHT)continue;
+        draw_tile(out,width,x0,x0+o[3],o[0]+1,o[1],o[2],0);
+    }
+}
 static int game_camera(void) {return V(Horz_Scroll)|(V(Horz_Scroll_Hi)<<8);}
 static int actor_x(int n) {return R(S_Objects_X+n)|(R(S_Objects_XHi+n)<<8);}
 static int game_valid(void) {return V(Level_Tileset)>0 && V(Level_Tileset)<15 && V(Level_Tileset)!=7 && V(Player_XStart) && !V(Level_ExitToMap) && !V(Level_7Vertical);}

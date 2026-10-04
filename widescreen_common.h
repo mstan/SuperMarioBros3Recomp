@@ -14,13 +14,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stddef.h>
 
 #define R(a) cyc_mod_peek((uint16_t)(a))
 #define W(a,v) cyc_mod_poke((uint16_t)(a),(uint8_t)(v))
 #define WS_TILES 512
 typedef struct { int16_t x,y; uint8_t tile,attr; } WsSprite;
 typedef struct { int count; WsSprite tile[WS_TILES]; } WsPacket;
-typedef struct { WsPacket build, display; uint8_t activated[256]; uint32_t activation_scene; } WsPresentation;
+typedef struct {
+    WsPacket build, display; uint8_t activated[256]; uint32_t activation_scene;
+    /* Append to the original saved layout so earlier experiment states load. */
+    int16_t build_oam_x[64],display_oam_x[64];
+    uint8_t build_oam_kind[64],display_oam_kind[64];
+} WsPresentation;
 static WsPresentation ws;
 static int enabled, extended=1, aspect=NES_VIDEO_FIT;
 static uint64_t spawns, retains, sprite_overflow, failures;
@@ -39,6 +45,11 @@ static int game_bg(int wx,int wy,int *tile,int *pal);
 static int hook(uint16_t addr);
 static void game_debug(char *out,size_t cap);
 static void game_reset(void);
+static void game_prepare_render(int width,int x0);
+static int game_repair_pixel(int x,int y);
+static int game_native_bg(int x,int y,int *tile,int *pal);
+static void game_draw_native(uint32_t *out,int width,int x0);
+static void game_dma(void);
 static void enable(int on);
 
 static int unwrap(int captured,int expected,int period) {
@@ -51,12 +62,39 @@ static void append_sprite(int x,int y,int tile,int attr) {
     WsSprite *v=&ws.build.tile[ws.build.count++];
     v->x=(int16_t)x;v->y=(int16_t)y;v->tile=(uint8_t)tile;v->attr=(uint8_t)attr;
 }
-static void dma_packet(void) { ws.display=ws.build; ws.build.count=0; }
+static void dma_packet(void) {
+    game_dma();ws.display=ws.build;ws.build.count=0;
+    memcpy(ws.display_oam_x,ws.build_oam_x,sizeof ws.display_oam_x);
+    memcpy(ws.display_oam_kind,ws.build_oam_kind,sizeof ws.display_oam_kind);
+    memset(ws.build_oam_kind,0,sizeof ws.build_oam_kind);
+}
+
+/* Draw a frame's sprite through the stage's CHR mapping. Repaired native
+ * pixels and the margins have no console left-column mask or byte-X wrapping. */
+static void draw_tile(uint32_t *out,int width,int x0,int sx,int sy,int tile,int attr,int force) {
+    if(sx+8<=0 || sx>=width || sy<0 || sy>=WS_PLAYFIELD_HEIGHT || !(cyc_render_line_mask(sy)&16))return;
+    int tall=cyc_render_line_sprite16(sy),rows=tall?16:8;
+    uint16_t table=cyc_render_line_sprite_table(sy);
+    for(int r=0;r<rows;r++) {
+        int y=sy+r;if(y>=WS_PLAYFIELD_HEIGHT)continue;
+        int row=(attr&128)?rows-1-r:r;
+        uint16_t pattern=tall?(uint16_t)(((tile&1)?4096:0)+(tile&254)*16+(row>=8?16:0)):(uint16_t)(table+tile*16);
+        uint8_t lo=game_chr((uint16_t)(pattern+(row&7))),hi=game_chr((uint16_t)(pattern+(row&7)+8));
+        for(int c=0;c<8;c++) {
+            int x=sx+c;if(x<0 || x>=width)continue;
+            if(!force && x>=x0 && x<x0+256 && !game_repair_pixel(x-x0,y))continue;
+            int bit=(attr&64)?c:7-c,v=((lo>>bit)&1)|(((hi>>bit)&1)<<1);
+            if(!v || ((attr&32) && coverage[y*width+x]))continue;
+            out[y*width+x]=cyc_render_color(16+(attr&3)*4+v);
+        }
+    }
+}
 
 static int render(uint32_t *out,int width,int height,int x0,const uint32_t *native,void *user) {
     (void)user;(void)height;
     if(!enabled || !game_present_valid() || !(cyc_render_line_mask(80)&8))return 0;
     camera_x=unwrap(cyc_render_line_scroll_x(80),game_camera(),WS_SCROLL_PERIOD);
+    game_prepare_render(width,x0);
     memset(coverage,0,(size_t)width*240);
     for(int y=0;y<240;y++) {
         int wy=game_world_y(y);
@@ -64,7 +102,8 @@ static int render(uint32_t *out,int width,int height,int x0,const uint32_t *nati
         int last_wx=-9999,last_wy=-9999,tile=0,pal=0,valid=0;
         uint8_t lo=0,hi=0;
         for(int x=0;x<width;x++) {
-            if(x>=x0 && x<x0+256) {
+            int nx=x-x0,in_native=nx>=0 && nx<256;
+            if(in_native && !game_repair_pixel(nx,y)) {
                 out[y*width+x]=native[y*256+x-x0];
                 coverage[y*width+x]=cyc_frame_bg_opaque()[y*256+x-x0];
                 continue;
@@ -74,7 +113,7 @@ static int render(uint32_t *out,int width,int height,int x0,const uint32_t *nati
             int wx=camera_x+x-x0;
             if((wx>>3)!=last_wx || (wy>>3)!=last_wy) {
                 last_wx=wx>>3;last_wy=wy>>3;
-                valid=game_bg(wx,wy,&tile,&pal);
+                valid=in_native?game_native_bg(nx,y,&tile,&pal):game_bg(wx,wy,&tile,&pal);
                 if(valid) {
                     lo=game_chr((uint16_t)(table+tile*16+(wy&7)));
                     hi=game_chr((uint16_t)(table+tile*16+(wy&7)+8));
@@ -85,29 +124,14 @@ static int render(uint32_t *out,int width,int height,int x0,const uint32_t *nati
             if(v) {out[y*width+x]=cyc_render_color(pal*4+v);coverage[y*width+x]=1;}
         }
     }
-    /* Native OAM keeps its clipping and hardware behavior. Signed packets add
-     * only the missing margins, so byte-sized X never wraps into the center. */
+    /* Signed packets also repaint selected native pixels when byte-X sprites
+     * have wrapped or the console's column guards interrupt the wide view. */
     for(int i=ws.display.count-1;i>=0;i--) {
         WsSprite *s=&ws.display.tile[i];
         int sx=s->x-camera_x+x0,sy=s->y;
-        if(sx+8<=0 || sx>=width || sy<0 || sy>=WS_PLAYFIELD_HEIGHT)continue;
-        if(!(cyc_render_line_mask(sy)&16))continue;
-        int tall=cyc_render_line_sprite16(sy),rows=tall?16:8;
-        uint16_t table=cyc_render_line_sprite_table(sy);
-        for(int r=0;r<rows;r++) {
-            int y=sy+r;if(y<0 || y>=WS_PLAYFIELD_HEIGHT)continue;
-            int row=(s->attr&128)?rows-1-r:r;
-            uint16_t pattern=tall?(uint16_t)(((s->tile&1)?4096:0)+(s->tile&254)*16+(row>=8?16:0)):
-                                   (uint16_t)(table+s->tile*16);
-            uint8_t lo=game_chr((uint16_t)(pattern+(row&7))),hi=game_chr((uint16_t)(pattern+(row&7)+8));
-            for(int c=0;c<8;c++) {
-                int x=sx+c;if(x<0 || x>=width || (x>=x0 && x<x0+256))continue;
-                int bit=(s->attr&64)?c:7-c,v=((lo>>bit)&1)|(((hi>>bit)&1)<<1);
-                if(!v || ((s->attr&32) && coverage[y*width+x]))continue;
-                out[y*width+x]=cyc_render_color(16+(s->attr&3)*4+v);
-            }
-        }
+        draw_tile(out,width,x0,sx,sy,s->tile,s->attr,0);
     }
+    game_draw_native(out,width,x0);
     return 1;
 }
 
@@ -160,14 +184,16 @@ static int save_packets(uint8_t *buf,int cap) {
 }
 static int validate_packets(const uint8_t *buf,int len) {
     if(!buf)return len==0;
-    if(len!=(int)sizeof ws)return 0;
-    WsPresentation v;memcpy(&v,buf,sizeof v);
+    int legacy=(int)offsetof(WsPresentation,build_oam_x);
+    if(len!=(int)sizeof ws && len!=legacy)return 0;
+    WsPresentation v={0};memcpy(&v,buf,(size_t)len);
     for(int i=0;i<256;i++)if(v.activated[i]>1)return 0;
+    for(int i=0;i<64;i++)if(v.build_oam_kind[i]>2 || v.display_oam_kind[i]>2)return 0;
     return v.build.count>=0 && v.build.count<=WS_TILES && v.display.count>=0 && v.display.count<=WS_TILES;
 }
 static int load_packets(const uint8_t *buf,int len) {
     if(!validate_packets(buf,len))return 0;
-    if(buf)memcpy(&ws,buf,sizeof ws);else memset(&ws,0,sizeof ws);
+    memset(&ws,0,sizeof ws);if(buf)memcpy(&ws,buf,(size_t)len);
     game_reset();return 1;
 }
 static void tcp_state(int id,const char *line) {
@@ -202,11 +228,42 @@ static void tcp_pixel(int id,const char *line) {
        wx,wy,tile,pal,ok,cyc_render_line_scroll_y(y),cyc_render_line_bg_table(y),cyc_render_line_mask(y),cyc_frame_bg_opaque()[y*256+x],cyc_frame_argb()[y*256+x],cyc_render_color(pal*4+1),game_chr(cyc_render_line_bg_table(y)+tile*16+(wy&7)),game_chr(cyc_render_line_bg_table(y)+tile*16+(wy&7)+8));
     cyc_tcp_ok(id,out);
 }
+static void tcp_background(int id,const char *line) {
+    long x=0,y=0,w=8,h=8;cyc_tcp_long(line,"x",&x);cyc_tcp_long(line,"y",&y);
+    cyc_tcp_long(line,"w",&w);cyc_tcp_long(line,"h",&h);
+    if(x<0 || y<0 || w<1 || h<1 || x+w>256 || y+h>WS_PLAYFIELD_HEIGHT || w*h>2048) {
+        cyc_tcp_err(id,"ws_background: native rectangle, at most 2048 pixels");return;
+    }
+    camera_x=unwrap(cyc_render_line_scroll_x(80),game_camera(),WS_SCROLL_PERIOD);
+    char out[24000];size_t pos=(size_t)snprintf(out,sizeof out,"\"argb\":[");
+    for(int r=0;r<h;r++)for(int c=0;c<w;c++) {
+        int nx=(int)x+c,ny=(int)y+r,tile=0,pal=0,v=0;
+        if(game_native_bg(nx,ny,&tile,&pal)) {
+            int wx=camera_x+nx,wy=game_world_y(ny),bit=7-(wx&7),off=cyc_render_line_bg_table(ny)+tile*16+(wy&7);
+            v=((game_chr((uint16_t)off)>>bit)&1)|(((game_chr((uint16_t)(off+8))>>bit)&1)<<1);
+        }
+        pos+=(size_t)snprintf(out+pos,sizeof out-pos,"%s%u",(r||c)?",":"",(unsigned)cyc_render_color(v?pal*4+v:0));
+    }
+    snprintf(out+pos,sizeof out-pos,"]");cyc_tcp_ok(id,out);
+}
+static void tcp_oam(int id,const char *line) {
+    (void)line;const uint8_t *oam=cyc_render_oam();char out[24000];
+    size_t pos=(size_t)snprintf(out,sizeof out,"\"camera\":%d,\"oam\":[",camera_x);
+    for(int i=0;i<64;i++)pos+=(size_t)snprintf(out+pos,sizeof out-pos,"%s[%u,%u,%u,%u,%u,%d]",i?",":"",oam[i*4],oam[i*4+1],oam[i*4+2],oam[i*4+3],ws.display_oam_kind[i],ws.display_oam_x[i]);
+    pos+=(size_t)snprintf(out+pos,sizeof out-pos,"],\"packets\":[");
+    for(int i=0;i<ws.display.count;i++) {
+        WsSprite *s=&ws.display.tile[i];
+        pos+=(size_t)snprintf(out+pos,sizeof out-pos,"%s[%d,%d,%u,%u]",i?",":"",s->x,s->y,s->tile,s->attr);
+    }
+    snprintf(out+pos,sizeof out-pos,"]");cyc_tcp_ok(id,out);
+}
 static void tcp_setup(void *ctx) {
     (void)ctx;cyc_tcp_register("ws_state","adaptive renderer, actors and optional verify:true terrain check",tcp_state);
     cyc_tcp_register("ws_poke","test fixture: write a RAM byte",tcp_poke);
     cyc_tcp_register("ws_step","test fixture: advance frames while runtime menu is paused",tcp_step);
     cyc_tcp_register("ws_pixel","test fixture: decode a native background coordinate",tcp_pixel);
+    cyc_tcp_register("ws_background","test fixture: background colors in a native rectangle",tcp_background);
+    cyc_tcp_register("ws_oam","test fixture: latched OAM and its signed placement",tcp_oam);
 }
 static void frame_end(void *ctx) {
     uint64_t frame=++report_frame;(void)ctx;if(enabled)game_frame_end();if(!report || frame%120)return;
