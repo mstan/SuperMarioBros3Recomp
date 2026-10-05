@@ -28,3 +28,8 @@ The owner accepted the short Windows playtest on 2026-10-04. These remain
 branch previews; no merge or release has been performed. Desktop Windows checks cover a short gameplay route and runtime
 menu/input/save-state behavior; other platforms and full-game completion have
 not been validated by this migration.
+
+Cycle Windows builds use `tools/build.ps1 -Rom <original-ROM>`. Create a ROM-free
+ZIP with `tools/make_release.ps1 -Rom <original-ROM>`; `-SkipBuild -BuildDir
+build-cycle` packages an existing production cycle build. Legacy C remains
+available through explicit CMake selection.
