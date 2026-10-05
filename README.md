@@ -14,6 +14,11 @@ and fixed 16:9, 21:9 and 32:9 options are available.
 
 ## Cycle backend
 
+Default cycle controls: arrows move, Z is A, X is B, Enter is Start and
+Backslash is Select. Escape opens the menu, Tab fast-forwards, and F8/F9
+save/load the cycle state. Use Controls to remap inputs in `config.ini`.
+Older `keybinds.ini` and F5/F6/F7 instructions apply to the legacy host.
+
 The normal build now uses the cycle CPU backend. Code is generated from the
 original ROM during configure and stays in the build directory. Run `setup.bat`
 or `setup.sh` to initialize the pinned engine/UI submodules, then configure:
@@ -40,3 +45,8 @@ The owner accepted the Windows playtest on 2026-10-04 for an experimental
 release. Desktop checks cover a short gameplay route, runtime menu/input/save
 behavior, and the widescreen regressions documented in WIDESCREEN.md. Other
 platforms and full-game completion have not been validated.
+
+Cycle Windows builds use `tools/build.ps1 -Rom <original-ROM>`. Create a ROM-free
+ZIP with `tools/make_release.ps1 -Rom <original-ROM>`; `-SkipBuild -BuildDir
+build-cycle` packages an existing production cycle build. Legacy C remains
+available through explicit CMake selection.
