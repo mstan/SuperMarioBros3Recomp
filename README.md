@@ -21,6 +21,13 @@ contract checks passed and the owner accepted normal-paced adaptive play.
 Use `-DNESRECOMP_PPU_IMPL=LLE` for the fixed reference implementation. Other
 platforms retain LLE until measured there; native save states are build-specific.
 
+The October 2026 USA PRG0 coverage pass additionally checked all eight original
+world-map entries and 81 authored map-node stage entries in 32:9 using this HLE
+default. Original ROM pointers identify each level and object set. Native and
+interpreter runs matched machine hashes, final pictures and complete states.
+Fixtures assist map selection and player form; these checks cover level entry
+and short movement routes, rather than boss victories or full-game completion.
+
 Default cycle controls: arrows move, Z is A, X is B, Enter is Start and
 Backslash is Select. Escape opens the menu, Tab fast-forwards, and F8/F9
 save/load the cycle state. Use Controls to remap inputs in `config.ini`.
