@@ -4,6 +4,12 @@ project(SuperMarioBros3Recomp C CXX)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 
+# Qualified normal-paced Windows x64 play retains an explicit LLE build option.
+if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND
+   CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")
+    set(NESRECOMP_PPU_IMPL "HLE" CACHE STRING "Cycle PPU implementation (LLE or HLE)")
+endif()
+
 set(NESRECOMP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/nesrecomp" CACHE PATH "NESRecomp engine checkout")
 
 # nesrecomp/ and recomp-ui/ are git submodules (see .gitmodules); the pinned
