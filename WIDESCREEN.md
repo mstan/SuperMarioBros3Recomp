@@ -1,12 +1,12 @@
 # Experimental adaptive widescreen
 
-This branch adds an **opt-in** cycle-backend mod for Super Mario Bros. 3 USA
-PRG0 (cartridge payload CRC32 `a0b0b742`). The normal Mods catalog leaves it
-disabled. It uses the established NES host compositor, geometry and mod
+This branch adds an experimental cycle-backend mod for Super Mario Bros. 3 USA
+PRG0 (cartridge payload CRC32 `a0b0b742`). Fresh profiles enable it with adaptive
+Fit; saved player choices are preserved. It uses the established NES host compositor, geometry and mod
 lifecycle APIs without engine changes.
 
 The owner accepted the current Windows playtest on 2026-10-04 for experimental
-release `v0.1.0-experimental.1`. The mod remains disabled by default. Acceptance
+release `v0.1.0-experimental.1`. Acceptance
 covers the tested behavior below; the remaining validation and native object
 capacity limits still apply.
 

@@ -8,9 +8,9 @@ validated behavior and remaining limitations.
 
 Download and extract the Windows x64 prerelease, then open
 `SuperMarioBros3Recomp.exe` and select your original Super Mario Bros. 3 USA PRG0
-ROM. The ROM is not included. Enable **Adaptive Widescreen (Experimental)**
-in Mods to try it; the mod is disabled by default. Fit adapts to the window,
-and fixed 16:9, 21:9 and 32:9 options are available.
+ROM. The ROM is not included. Fresh profiles start with **Adaptive Widescreen
+(Experimental)** enabled and **Fit** selected; saved player choices are preserved.
+Fit adapts to the window, and fixed 16:9, 21:9 and 32:9 options are available in Mods.
 
 ## Cycle backend
 
