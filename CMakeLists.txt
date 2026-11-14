@@ -8,7 +8,9 @@ set(NESRECOMP_GAME_VERSION "0.2.5" CACHE STRING "Game release version")
 # Qualified normal-paced Windows x64 play retains an explicit LLE build option.
 if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND
    CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")
-    set(NESRECOMP_PPU_IMPL "HLE" CACHE STRING "Cycle PPU implementation (LLE or HLE)")
+    set(NESRECOMP_PPU_IMPL "FRAME" CACHE STRING "Cycle PPU implementation (LLE, HLE or FRAME)")
+    option(NESRECOMP_APU_OPERATION "Use the native APU operation profile" ON)
+    option(NESRECOMP_NATIVE_WAIT_LOOPS "Use qualified native wait operations" ON)
 endif()
 
 set(NESRECOMP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/nesrecomp" CACHE PATH "NESRecomp engine checkout")
