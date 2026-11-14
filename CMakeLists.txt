@@ -3,7 +3,7 @@ project(SuperMarioBros3Recomp C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
-set(NESRECOMP_GAME_VERSION "0.2.5" CACHE STRING "Game release version")
+set(NESRECOMP_GAME_VERSION "0.2.6" CACHE STRING "Game release version")
 
 # Qualified normal-paced Windows x64 play retains an explicit LLE build option.
 if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND
