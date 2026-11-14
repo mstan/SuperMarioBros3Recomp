@@ -25,7 +25,21 @@ static int restore_spawn_mask(void) {
     }
     return restored;
 }
-static void game_prepare_render(int width,int x0) {(void)width;(void)x0;}
+/* The native camera stays untouched. Move its picture inside the wider
+ * playfield instead of exposing columns before or after the authored map. */
+static int game_view_left(int cam,int width) {
+    /* The four-bit header is the last screen index, not a screen count.
+     * Sixteen 432-byte map pages fit below the object tables at $7B00. */
+    int pages=V(Level_Width)+1;if(pages>16)pages=16;
+    int left=cam-(width-256)/2,last=pages*256-width;
+    if(last<0)last=0;
+    if(left<0)left=0;
+    if(left>last)left=last;
+    return left;
+}
+static int game_prepare_render(int width,int x0) {
+    (void)x0;return camera_x-game_view_left(camera_x,width);
+}
 static int game_repair_pixel(int x,int y) {return y<WS_PLAYFIELD_HEIGHT && (x<16 || x>=240);}
 static int game_native_bg(int x,int y,int *tile,int *pal) {return game_bg(camera_x+x,game_world_y(y),tile,pal);}
 static void game_dma(void) {
@@ -67,11 +81,11 @@ static void game_frame_end(void) {
     cache_chr();
     /* Keep the activation lifetime current even while Fit shrinks to 256. */
     if(!extended || cyc_video_width()>256)return;
-    int cam=game_camera();
+    int width=cyc_video_width(),left=game_view_left(game_camera(),width);
     for(int i=0;i<48;i++) {
         if(R(S_Level_Objects+1+i*3)==255)break;
         int x=R(S_Level_Objects+2+i*3)*16;
-        if(x<cam-16 || x>=cam+272)ws.activated[i]=0;
+        if(x<left-16 || x>=left+width+16)ws.activated[i]=0;
     }
 }
 static int cache_layout(void) {
@@ -87,7 +101,7 @@ static int cache_layout(void) {
     return ok;
 }
 static int game_bg(int wx,int wy,int *tile,int *pal) {
-    if(wx<0 || wy<0 || wx/256>V(Level_Width) || wx/256>=15 || wy>=432 || !cache_layout())return 0;
+    if(wx<0 || wy<0 || wx/256>V(Level_Width) || wx/256>=16 || wy>=432 || !cache_layout())return 0;
     int meta=R(0x6000+(wx/256)*432+(wy/16)*16+(wx&255)/16);
     *tile=layout[meta+((wx&8)?512:0)+((wy&8)?256:0)];*pal=meta>>6;
     return 1;
@@ -133,8 +147,8 @@ static int ordinary(int id) {
     return id<S_OBJ_CHEEPCHEEPBEGIN && id!=S_OBJ_TOADANDKING && id!=S_OBJ_BONUSCONTROLLER && id!=S_OBJ_AUTOSCROLL && id!=S_OBJ_TREASURESET;
 }
 static void load_visible(void) {
-    int cam=game_camera(),margin=(cyc_video_width()-256)/2;
-    int left=cam-margin-16,right=cam+256+margin+16;
+    int width=cyc_video_width(),view_left=game_view_left(game_camera(),width);
+    int left=view_left-16,right=view_left+width+16;
     uint32_t scene=2166136261u;
     for(int i=0;i<145;i++)scene=(scene^R(S_Level_Objects+i))*16777619u;
     if(ws.activation_scene!=scene){memset(ws.activated,0,sizeof ws.activated);ws.activation_scene=scene;}
@@ -201,9 +215,9 @@ static int hook(uint16_t addr) {
     if(addr==0xD3E0 || addr==0xD3DC || addr==0xD3D8) {
         CycModRegs regs;cyc_mod_regs(&regs);int slot=regs.x;
         if(slot<8) {
-            int x=actor_x(slot),cam=game_camera(),m=(cyc_video_width()-256)/2;
+            int x=actor_x(slot),width=cyc_video_width(),left=game_view_left(game_camera(),width);
             /* Preserve the native vertical lifetime; broaden horizontal only. */
-            if(x>=cam-m-32 && x<cam+256+m+32 && R(S_Objects_YHi+slot)<2){retains++;return 1;}
+            if(x>=left-32 && x<left+width+32 && R(S_Objects_YHi+slot)<2){retains++;return 1;}
         }
     }
     return 0;

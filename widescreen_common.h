@@ -45,7 +45,7 @@ static int game_bg(int wx,int wy,int *tile,int *pal);
 static int hook(uint16_t addr);
 static void game_debug(char *out,size_t cap);
 static void game_reset(void);
-static void game_prepare_render(int width,int x0);
+static int game_prepare_render(int width,int x0);
 static int game_repair_pixel(int x,int y);
 static int game_native_bg(int x,int y,int *tile,int *pal);
 static void game_draw_native(uint32_t *out,int width,int x0);
@@ -94,9 +94,20 @@ static int render(uint32_t *out,int width,int height,int x0,const uint32_t *nati
     (void)user;(void)height;
     if(!enabled || !game_present_valid() || !(cyc_render_line_mask(80)&8))return 0;
     camera_x=unwrap(cyc_render_line_scroll_x(80),game_camera(),WS_SCROLL_PERIOD);
-    game_prepare_render(width,x0);
+    int hud_x0=x0;
+    x0=game_prepare_render(width,x0);
     memset(coverage,0,(size_t)width*240);
     for(int y=0;y<240;y++) {
+        /* The status bar is screen-fixed, independent of the playfield's
+         * boundary anchor. Its masked first column is background, not UI. */
+        if(y>=WS_PLAYFIELD_HEIGHT) {
+            for(int x=0;x<width;x++)out[y*width+x]=0xff000000u;
+            for(int nx=8;nx<256;nx++) {
+                int x=hud_x0+nx;
+                if(x>=0 && x<width)out[y*width+x]=native[y*256+nx];
+            }
+            continue;
+        }
         int wy=game_world_y(y);
         uint16_t table=cyc_render_line_bg_table(y);
         int last_wx=-9999,last_wy=-9999,tile=0,pal=0,valid=0;
@@ -109,7 +120,6 @@ static int render(uint32_t *out,int width,int height,int x0,const uint32_t *nati
                 continue;
             }
             out[y*width+x]=cyc_render_color(0);
-            if(y>=WS_PLAYFIELD_HEIGHT) {out[y*width+x]=native[y*256];continue;}
             int wx=camera_x+x-x0;
             if((wx>>3)!=last_wx || (wy>>3)!=last_wy) {
                 last_wx=wx>>3;last_wy=wy>>3;

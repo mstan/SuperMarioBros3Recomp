@@ -38,6 +38,12 @@ original activation point.
 The CLI equivalents are `--widescreen fit|16:9|21:9|32:9|off` and
 `--widescreen-enemies viewport|classic`.
 
+Supported horizontal levels anchor the wider playfield at the authored level
+boundaries. The original game camera stays unchanged; the displayed picture
+and projected enemy range follow the anchored view. The status bar remains
+centered over a black background spanning the full width, independently of
+the playfield position. All sixteen map pages are available to the decoder.
+
 ## Build and verification
 
 Initialize the pinned engine/UI submodules as described in README.md, then:
