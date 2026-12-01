@@ -35,7 +35,6 @@ debug.ini
 *.cdl
 *.mlbl
 *.cht
-boxart.tga
 smoke*.json
 smoke*.err
 mapper_trace*.csv
