@@ -4,6 +4,7 @@
 #include "cyc_mod.h"
 #include "cyc_render.h"
 #include "cyc_video.h"
+#include "cyc_widescreen.h"
 #include "cyc_tcp.h"
 #include "cyc_run.h"
 #include "cyc_core.h"
@@ -290,9 +291,11 @@ static const CycHostOption options[]={
 const CycHostExtras *cyc_host_extras(void) {
     static const CycHostExtras x={.power_on=power_on,.frame_end=frame_end,.options=options,.option_count=3,.option=option,.tcp_setup=tcp_setup,.initial_fit_width=426};return &x;
 }
+/* The engine owns the Widescreen mod (cyc_widescreen.h); this is the hook. */
+static void apply_widescreen(void *ctx,bool on,const char *aspect){(void)ctx;(void)aspect;if(on)activate();else reset_mod();}
+static const CycWidescreen s_widescreen={apply_widescreen,NULL};
 NES_MOD_CONSTRUCTOR(register_widescreen) {
-    nes_mod_register_reset_callback(reset_mod);
-    nes_mod_register_activation_plugin(WS_PLUGIN,activate);
+    cyc_widescreen_register(&s_widescreen);
     for(size_t i=0;i<sizeof(hook_ids)/sizeof(hook_ids[0]);i++)nes_mod_register_function_entry_plugin(hook_ids[i],hook_addrs[i],hook);
     nes_mod_register_savestate_hook(WS_PLUGIN ".packets",save_packets,load_packets);
     nes_mod_register_savestate_validator(WS_PLUGIN ".packets",validate_packets);

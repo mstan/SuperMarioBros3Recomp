@@ -2,7 +2,7 @@
 #include "widescreen_symbols.h"
 #define WS_PLAYFIELD_HEIGHT 192
 #define WS_SCROLL_PERIOD 256
-#define WS_PACKAGE "super-mario-bros-3.enhancement.widescreen"
+#define WS_PACKAGE "nesrecomp.widescreen"
 #define WS_PLUGIN "smb3.widescreen"
 static const char *hook_ids[]={"smb3.widescreen.ground_draw","smb3.widescreen.paragoomba_draw","smb3.widescreen.spawn","smb3.widescreen.cull","smb3.widescreen.cull2","smb3.widescreen.cull4",
     "smb3.widescreen.draw2","smb3.widescreen.draw3","smb3.widescreen.dma0","smb3.widescreen.dma1","smb3.widescreen.dma2",

@@ -29,11 +29,10 @@ and short movement routes, rather than boss victories or full-game completion.
 Default cycle controls: arrows move, Z is A, X is B, Enter is Start and
 Backslash is Select. Escape opens the menu, Tab fast-forwards, and F8/F9
 save/load the cycle state. Use Controls to remap inputs in `config.ini`.
-Older `keybinds.ini` and F5/F6/F7 instructions apply to the legacy host.
 
 The normal build now uses the cycle CPU backend. Code is generated from the
-original ROM during configure and stays in the build directory. Run `setup.bat`
-or `setup.sh` to initialize the pinned engine/UI submodules, then configure:
+original ROM during configure and stays in the build directory. Run `git submodule update --init --recursive`
+to fetch the pinned engine/UI submodules, then configure:
 
 ```sh
 cmake -S . -B build-cycle -DNESRECOMP_ROM="/path/to/Game.nes"
@@ -45,9 +44,8 @@ the runtime also verifies cartridge metadata and PRG identity. `NESRECOMP_ROOT`
 and `NESRECOMP_RECOMP_UI` can name other checkouts, and cross builds accept
 `NESRECOMP_HOST_COMPILER` pointing to a runnable host compiler.
 
-Keep the old generated sources and select them explicitly with
-`-DNESRECOMP_BACKEND=legacy` in a separate build directory. Legacy save states
-cannot be loaded by the cycle backend; its cartridge shortcut slot uses
+The function-level (legacy) backend was removed. Its save states do not load;
+the cartridge shortcut slot uses
 `saves/<ROM stem>.cycstate`. Preserve existing saves and settings during rollout.
 Cycle-native comparisons use `nesrecomp/tools/cyc/cyc_verify.py`; `--interp-only`
 runs the cycle interpreter for diagnosis. Earlier `--verify` / `--emulated`
@@ -60,8 +58,7 @@ platforms and full-game completion have not been validated.
 
 Cycle Windows builds use `tools/build.ps1 -Rom <original-ROM>`. Create a ROM-free
 ZIP with `tools/make_release.ps1 -Rom <original-ROM>`; `-SkipBuild -BuildDir
-build-cycle` packages an existing production cycle build. Legacy C remains
-available through explicit CMake selection.
+build-cycle` packages an existing production cycle build.
 
 ## License
 
