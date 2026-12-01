@@ -1,0 +1,13 @@
+# This title's own choices under the engine's Widescreen mod (nesrecomp.widescreen).
+[[option]]
+feature = "widescreen"
+id = "enemy_activation"
+label = "Enemy activation"
+type = "choice"
+default = "viewport"
+[[option.choice]]
+value = "viewport"
+label = "Load and keep enemies throughout the wide view"
+[[option.choice]]
+value = "classic"
+label = "Original spawning and culling"

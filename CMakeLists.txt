@@ -35,15 +35,12 @@ if(NESRECOMP_BACKEND STREQUAL "cycle")
         GAME_CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/game.toml"
         RECOMPILER "${NESRECOMP_HOST_COMPILER}"
         SEED_FILE "${NESRECOMP_CYCLE_SEEDS}"
-        MODS GAME_ID "super-mario-bros-3-usa"
+        GAME_ID "super-mario-bros-3-usa"
+        WIDESCREEN WIDESCREEN_OPTIONS "${CMAKE_CURRENT_SOURCE_DIR}/mods/widescreen_options.toml"
         HOST_EXTRAS "${CMAKE_CURRENT_SOURCE_DIR}/game_widescreen.c"
         PLAYERS 2
         BOXART "${CMAKE_CURRENT_SOURCE_DIR}/boxart.tga")
     target_include_directories(SuperMarioBros3Recomp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-    add_custom_command(TARGET SuperMarioBros3Recomp POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${CMAKE_CURRENT_SOURCE_DIR}/mods/preloaded"
-            "$<TARGET_FILE_DIR:SuperMarioBros3Recomp>/mods")
     return()
 elseif(NOT NESRECOMP_BACKEND STREQUAL "legacy")
     message(FATAL_ERROR "NESRECOMP_BACKEND must be cycle or legacy")
