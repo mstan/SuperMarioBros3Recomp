@@ -7,7 +7,7 @@ import argparse,json,pathlib,shutil,struct,subprocess
 
 REPO=pathlib.Path(__file__).resolve().parents[2]
 TARGET='SuperMarioBros3Recomp.exe'
-PACKAGE='super-mario-bros-3.enhancement.widescreen'
+PACKAGE='nesrecomp.widescreen'  # the engine's Widescreen mod, staged beside the program
 
 def main():
  p=argparse.ArgumentParser(description=__doc__)
@@ -38,6 +38,7 @@ def main():
  assert any(r['terrain_samples']>10000 and r['terrain_errors']==0 for r in viewport)
  assert viewport[-1]['spawns']>0,viewport
  catalog=a.out/'mods';shutil.copytree(REPO/'mods/preloaded',catalog,dirs_exist_ok=True)
+ shutil.copytree(a.exe.parent/'mods/packages',catalog/'packages',dirs_exist_ok=True)
  (catalog/'state.toml').write_text('')
  run('default',['--mods-root',catalog])
  assert (a.out/'default.hash').read_bytes()==(a.out/'stock.hash').read_bytes()
