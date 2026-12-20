@@ -1,64 +1,166 @@
-# SuperMarioBros3Recomp
+# Super Mario Bros. 3 Recompiled
 
-The experimental adaptive widescreen release and playtest instructions are in
-[WIDESCREEN.md](WIDESCREEN.md). See [RELEASE_NOTES.md](RELEASE_NOTES.md) for
-validated behavior and remaining limitations.
+> [!WARNING]
+> **Early preview — playtesters wanted**
+>
+> This game boots and appears to run well, but hasn’t been fully tested from start to finish.
+>
+> Build from source or [join RAID](https://discord.gg/Ad9BwSzctP) to request a playtest build.
 
-## Windows experimental release
+Play *Super Mario Bros. 3* as a native PC game. Adaptive widescreen shows more
+of every horizontal stage, and save states, rewind and full keyboard and
+controller support come built in. You supply your own copy of the game.
 
-Download and extract the Windows x64 prerelease, then open
-`SuperMarioBros3Recomp.exe` and select your original Super Mario Bros. 3 USA PRG0
-ROM. The ROM is not included. Fresh profiles start with **Adaptive Widescreen
-(Experimental)** enabled and **Fit** selected; saved player choices are preserved.
-Fit adapts to the window, and fixed 16:9, 21:9 and 32:9 options are available in Mods.
+<table>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/screenshots/widescreen-1-1.png" width="426" alt="Mario jumping over a Goomba in World 1-1, shown in 16:9 widescreen">
+      <br><strong>Adaptive widescreen</strong><br>World 1-1 with the wider 16:9 view.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/original-view.png" width="256" alt="World 1-1 in the original 4:3 view">
+      <br><strong>Original view</strong><br>The same moment at the NES's original width.
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/widescreen-view.png" width="426" alt="World 1-1 in 16:9 widescreen, showing pipes and blocks beyond the original edge">
+      <br><strong>Widescreen</strong><br>Pipes, blocks and enemies that were off-screen are now visible.
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/screenshots/world-map.png" width="426" alt="The World 1 map">
+      <br><strong>World map</strong><br>Maps keep their original framing.
+    </td>
+  </tr>
+</table>
 
-## Cycle backend
+All screenshots are captures of this build.
 
-Builds take the engine's default PPU, APU operation and wait selections on
-every platform (the native picture service with the current nesrecomp).
-Use `-DNESRECOMP_PPU_IMPL=LLE` for the fixed reference implementation; native
-save states are build-specific.
+## Features
 
-The October 2026 USA PRG0 coverage pass additionally checked all eight original
-world-map entries and 81 authored map-node stage entries in 32:9 using the HLE
-PPU. Original ROM pointers identify each level and object set. Native and
-interpreter runs matched machine hashes, final pictures and complete states.
-Fixtures assist map selection and player form; these checks cover level entry
-and short movement routes, rather than boss victories or full-game completion.
+Checked boxes indicate available features. Optional features are in the
+launcher's **Mods** page.
 
-Default cycle controls: arrows move, Z is A, X is B, Enter is Start and
-Backslash is Select. Escape opens the menu, Tab fast-forwards, and F8/F9
-save/load the cycle state. Use Controls to remap inputs in `config.ini`.
+| Available | Feature | What it adds |
+|:---------:|---------|--------------|
+| &#9745; | **Adaptive widescreen** | Shows more of each horizontal stage. Choose **Fit to screen**, 16:9, 21:9 or 32:9. On by default; turn it off for the original 4:3 picture. |
+| &#9745; | **Wide enemy activation** | Enemies load and stay active across the whole wide view. Choose **Original spawning and culling** to keep the NES behavior. |
+| &#9745; | **Save states and rewind** | A save-state browser with preview pictures, and rewind to undo a mistake. |
+| &#9745; | **Keyboard and controller support** | Remap every button for keyboard or controller in the launcher. |
+| &#9745; | **Display options** | Fullscreen, VSync, and Nearest, Linear or Sharp scaling. |
+| &#9745; | **Fast-forward** | Hold to speed up play. |
+| &#9745; | **Replay capture** | Keeps a rolling recording of recent play on your computer, so a bug can be reproduced exactly. On by default. |
 
-The normal build now uses the cycle CPU backend. Code is generated from the
-original ROM during configure and stays in the build directory. Run `git submodule update --init --recursive`
-to fetch the pinned engine/UI submodules, then configure:
+## Getting started
+
+Build the game from source with your original cartridge image.
+
+1. Install [Git](https://git-scm.com/), [Python 3.11 or newer](https://www.python.org/downloads/)
+   and [CMake](https://cmake.org/download/). On Windows, also install
+   [MSYS2](https://www.msys2.org/) with its MinGW-w64 GCC and Ninja packages
+   (`pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-ninja`). Visual Studio 2022
+   also works.
+2. Clone the repository with its submodules:
+
+   ```sh
+   git clone --recurse-submodules https://github.com/mstan/SuperMarioBros3Recomp.git
+   cd SuperMarioBros3Recomp
+   ```
+
+3. Build with your ROM. On Windows, from PowerShell:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File nesrecomp\tools\build_cycle_windows.ps1 `
+     -ProjectRoot . -Rom "..\Super Mario Bros. 3 (USA).nes" -BuildDir build -BuildProfile release
+   ```
+
+   The game is `build\SuperMarioBros3Recomp.exe` (`build\Release\` with Visual Studio).
+4. Open the game. The launcher asks for your ROM and checks it. Set up your
+   keyboard or controller in **Controls**, choose features in **Mods**, then
+   select **Play**.
+
+Linux and macOS use the same CMake project with SDL2 development files
+installed. These platforms have had less testing than Windows:
 
 ```sh
-cmake -S . -B build-cycle -DNESRECOMP_ROM="/path/to/Game.nes"
-cmake --build build-cycle --config Release --parallel 4
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNESRECOMP_BUILD_PROFILE=release \
+  -DNESRECOMP_ROM="/path/to/Super Mario Bros. 3 (USA).nes"
+cmake --build build
 ```
 
-Run the executable with that same ROM path. The launcher verifies the image;
-the runtime also verifies cartridge metadata and PRG identity. `NESRECOMP_ROOT`
-and `NESRECOMP_RECOMP_UI` can name other checkouts, and cross builds accept
-`NESRECOMP_HOST_COMPILER` pointing to a runnable host compiler.
+### Which ROM?
 
-The function-level (legacy) backend was removed. Its save states do not load;
-the cartridge shortcut slot uses
-`saves/<ROM stem>.cycstate`. Preserve existing saves and settings during rollout.
-Cycle-native comparisons use `nesrecomp/tools/cyc/cyc_verify.py`; `--interp-only`
-runs the cycle interpreter for diagnosis. Earlier `--verify` / `--emulated`
-Nestopia entry points remain in the legacy build.
+Use the original USA cartridge, first revision (PRG0). Later revisions and
+other regions are not supported. The launcher checks the game data without
+the 16-byte iNES header, and accepts both iNES and NES 2.0 headers.
 
-The owner accepted the Windows playtest on 2026-10-04 for an experimental
-release. Desktop checks cover a short gameplay route, runtime menu/input/save
-behavior, and the widescreen regressions documented in WIDESCREEN.md. Other
-platforms and full-game completion have not been validated.
+| No-Intro name | PRG+CHR CRC32 (without header) |
+|---|---|
+| Super Mario Bros. 3 (USA) | `A0B0B742` |
 
-Cycle Windows builds use `tools/build.ps1 -Rom <original-ROM>`. Create a ROM-free
-ZIP with `tools/make_release.ps1 -Rom <original-ROM>`; `-SkipBuild -BuildDir
-build-cycle` packages an existing production cycle build.
+## Controls
+
+Change any of these in the launcher's **Controls** page.
+
+| Action | Keyboard | Controller |
+|---|---|---|
+| D-pad | Arrow keys | D-pad |
+| A / B | Z / X | A / X |
+| Start / Select | Enter / Backslash | Start / Back |
+| Menu | Esc | Right bumper |
+| Fast-forward | Tab | Right trigger |
+| Save-state browser | F7 | Back + left stick click |
+| Rewind | F8 | Back + right stick click |
+| Fullscreen | F11 | |
+| Screenshot | F12 | |
+
+## Reporting problems
+
+[Open an issue](https://github.com/mstan/SuperMarioBros3Recomp/issues) with
+the commit you built, your enabled mods, and steps to reproduce the problem.
+For gameplay bugs, **Replay capture** helps most: quit the game, then zip the
+newest `*-replay-*` files from the `diagnostics` folder beside the program,
+together with the session `.log`. Leave your ROM out of the attachment.
+
+<details>
+<summary>Building from source and technical details</summary>
+
+## Build details
+
+The build reads your ROM and translates the game's 6502 code into C inside
+the build folder. Nothing from the ROM is stored in this repository. The
+pinned [nesrecomp](https://github.com/mstan/nesrecomp) engine provides the
+recompiler, runtime and build scripts, and
+[recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui) provides the
+launcher.
+
+- `-BuildProfile release` is the optimized player build. Leave it out for the
+  faster-compiling `quick` profile used during development.
+- `tools\build.ps1 -Rom <ROM>` is a shortcut for a quick build into
+  `build_release\`.
+- `tools\make_release.ps1 -Rom <ROM>` builds and packages a Windows ZIP
+  without the ROM. `-SkipBuild -BuildDir <dir>` packages an existing build.
+- `NESRECOMP_ROOT` and `NESRECOMP_RECOMP_UI` can point CMake at other engine
+  and launcher checkouts.
+
+Widescreen behavior, limits and its test scripts are described in
+[WIDESCREEN.md](WIDESCREEN.md).
+
+## Repository layout
+
+| Path | Purpose |
+|------|---------|
+| `game.toml` | Recompiler settings for this game |
+| `game_widescreen.c`, `widescreen_*.h` | Widescreen rendering and enemy activation |
+| `mods/` | This game's Widescreen options |
+| `tests/widescreen/` | Widescreen regression scripts |
+| `tools/` | Build and packaging shortcuts |
+| `nesrecomp/` | Pinned engine submodule |
+| `recomp-ui/` | Pinned launcher submodule |
+
+</details>
 
 ## License
 
@@ -68,6 +170,17 @@ donations, sponsorships, and advertising revenue, including support for broader
 development initiatives. Payment must not buy access to the software, games
 built with it, or their updates, features, or game content, including early access.
 
-Matthew Stanley has authority from the relevant copyright holders to grant
-these permissions for the project's PolyForm-covered code. Third-party
-components and code explicitly licensed under other terms retain those terms.
+Third-party components and code explicitly licensed under other terms retain those terms.
+
+The *Super Mario Bros. 3* ROM and any data extracted from it are **not** in
+this repository and are not licensed for redistribution.
+
+---
+
+<p align="center">
+  <sub><b>R.A.I.D. — Retro AI Development</b> · a Discord for AI-assisted retro reverse-engineering, decomp &amp; recomp</sub>
+</p>
+
+<p align="center">
+  <a href="https://discord.gg/Ad9BwSzctP"><img src=".github/raid-discord.png" alt="Join the Retro AI Development (R.A.I.D.) Discord" width="200"></a>
+</p>
